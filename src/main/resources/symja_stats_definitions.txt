@@ -1,0 +1,211 @@
+(* Statistical regression helpers ported from the target app's extra Symja definitions
+   (f.c.g.e.e.b.c.f.c; see THIRD_PARTY_NOTICES.md). Needed by StatService for
+   TiLinReg / TiQuadReg / TiLnReg / TiExpReg / TiEulerExpReg / TiPwrReg / TiInverseReg. *)
+
+NumericListQ[x_] := AllTrue[Map[NumericQ, x], TrueQ];
+
+ExpandList[x_, y_] :=
+    If[ListQ[x],
+      If[Length[x] == 0,
+        Throw[ErrorDataEmpty],
+        If[ListQ[y],
+          If[AllTrue[Map[Rationalize, y], IntegerQ],
+            If[Dimensions[x] == Dimensions[y],
+              Flatten[Table[Table[x[[i]], y[[i]]], {i, 1, Length[x]}], 1],
+              Throw[ErrorDimMismatch]
+            ],
+            Throw[ErrorNonIntFreq]
+          ],
+          If[y == 1, x, Throw[ErrorDataType]]
+        ]
+      ],
+      Throw[ErrorDataType]
+    ];
+
+GetRegDataError[x_, y_, z_] := Block[{},
+  If[Not[AllTrue[{x, y, z}, ListQ]], Throw[ErrorArgNotList]];
+  If[Or[Length[x] == 0, Length[y] == 0, Length[z] == 0, AllTrue[z, PossibleZeroQ]], Throw[ErrorDataEmpty]];
+  If[Not[Equal[Length[x], Length[y], Length[z]]], Throw[ErrorDimMismatch]];
+  If[Not[And[NumericListQ[x], NumericListQ[y], NumericListQ[z]]], Throw[ErrorDataType]];
+  Return[0]
+];
+
+GetRegDataError[x_, y_] := Block[{},
+  If[Not[And[ListQ[x], ListQ[y]]], Throw[ErrorArgNotList]];
+  If[Or[Length[x] == 0, Length[y] == 0], Throw[ErrorDataEmpty]];
+  If[Not[Equal[Length[x], Length[y]]], Throw[ErrorDimMismatch]];
+  If[Not[And[NumericListQ[x], NumericListQ[y]]], Throw[ErrorDataType]];
+  Return[0];
+];
+
+IsRegDataValid[x_, y_, z_] := PossibleZeroQ[GetRegDataError[x, y, z]];
+
+IsRegDataValid[x_, y_] := PossibleZeroQ[GetRegDataError[x, y]];
+
+CheckDimAtLeast[x_, n_] :=
+    If[ListQ[x] && IntegerQ[n],
+      If[Length[x] < n, Throw[ErrorInvalidDim], x],
+      Throw[ErrorDataType]];
+
+TiLinReg[x_, y_, z_, t_] := TiLinReg[ExpandList[x, z], ExpandList[y, z]];
+
+TiLinReg[x_, y_, z_] := If[ListQ[z], TiLinReg[ExpandList[x, z], ExpandList[y, z]], TiLinReg[x, y]];
+
+TiLinReg[x_, y_] :=
+    If[IsRegDataValid[x, y],
+      Block[{a, b, $coeff, $r, $yReal, $meanX, $meanY, Sxy, Sxx, Syy},
+        $meanX = Mean[x] // N;
+        $meanY = Mean[y] // N;
+        Sxx = Total[Power[x - $meanX, 2]] // N;
+        Syy = Total[Power[y - $meanY, 2]] // N;
+        Sxy = Total[(x - $meanX) * (y - $meanY)] // N;
+        a = Sxy / Sxx;
+        b = $meanY - a * $meanX;
+        $yReal = a * x + b;
+        $r = Sxy / (Sqrt[Sxx] * Sqrt[Syy]);
+        Return[{ a,  b,  $r,   Power[$r, 2],   y - $yReal}]
+      ],
+      GetRegDataError[x, y]
+    ];
+
+TiQuadReg[x_, y_, z_, t_] := TiQuadReg[ExpandList[x, z], ExpandList[y, z]];
+
+TiQuadReg[x_, y_, z_] := If[ListQ[z], TiQuadReg[ExpandList[x, z], ExpandList[y, z]], TiQuadReg[x, y]];
+
+TiQuadReg[x_, y_] :=
+    If[IsRegDataValid[x, y],
+      Block[{a, b, c, v, $R2, $yReal, $meanX, $meanY, $meanX2, $x2, Sxx, Sxy, Sxx2, Sx2x2, Sx2y},
+        CheckDimAtLeast[x, 3];
+        CheckDimAtLeast[y, 3];
+        $meanX = Mean[x] // N;
+        $meanY = Mean[y] // N;
+        $x2 = Power[x, 2] // N;
+        $meanX2 = Mean[$x2] // N;
+        Sxx = Total[Power[x - $meanX, 2]];
+        Sxy = Total[(x - $meanX) * (y - $meanY)];
+        Sxx2 = Total[(x - $meanX) * ($x2 - $meanX2)];
+        Sx2x2 = Total[Power[$x2 - $meanX2, 2]];
+        Sx2y = Total[($x2 - $meanX) * (y - $meanY)];
+        b = (Sxy * Sx2x2 - Sx2y * Sxx2) / (Sxx * Sx2x2 - Sxx2 ^ 2);
+        c = (Sx2y * Sxx - Sxy * Sxx2) / (Sxx * Sx2x2 - Sxx2 ^2);
+        a = $meanY - b * $meanX - c * $meanX2;
+        $yReal = c * $x2 + b * x + a;
+        $R2 = 1 - Total[Power[y - $yReal, 2]] / Total[Power[y - $meanY, 2]];
+        Return[{c, b, a, $R2, y - $yReal}]
+      ],
+      GetRegDataError[x, y]
+    ];
+
+TiLnReg[x_, y_, z_, t_] := TiLnReg[ExpandList[x, z], ExpandList[y, z]];
+
+TiLnReg[x_, y_, z_] := If[ListQ[z], TiLnReg[ExpandList[x, z], ExpandList[y, z]], TiLnReg[x, y]];
+
+TiLnReg[x_, y_] :=
+    If[IsRegDataValid[x, y],
+      Block[{a, b, Sxx, Sxy, Syy, $r, $yReal, $logx, $meanLogX, $meanY, $yn},
+        $logx = Log[x] // N;
+        $meanLogX = Mean[$logx];
+        $yn = N[Rationalize[y]];
+        $meanY = Mean[$yn] // N;
+        Sxx = Total[Power[$logx - $meanLogX, 2]] // N;
+        Syy = Total[Power[$yn - $meanY, 2]] // N;
+        Sxy = Total[($logx - $meanLogX) * ($yn - $meanY)] // N;
+        b = Sxy / Sxx;
+        a = $meanY - b * $meanLogX;
+        $yReal = a + b * $logx;
+        $r = Sxy / (Sqrt[Sxx] * Sqrt[Syy]);
+        Join[ {a, b}, { $r, Power[$r, 2], $yn - $yReal}]
+      ],
+      GetRegDataError[x, y]
+    ];
+
+TiExpReg[x_, y_, z_, t_] := TiExpReg[ExpandList[x, z], ExpandList[y, z]];
+
+TiExpReg[x_, y_, z_] := If[ListQ[z], TiExpReg[ExpandList[x, z], ExpandList[y, z]], TiExpReg[x, y]];
+
+TiExpReg[x_, y_] :=
+    If[IsRegDataValid[x, y],
+      Block[{a, b, Sxx, Syy, Sxy, $r, $yReal, $meanX, $logY, $meanLogY},
+        $meanX = Mean[x] // N;
+        $logY = Log[y] // N;
+        $meanLogY = Mean[$logY];
+        Sxx = N[ Total[Power[x - $meanX, 2]] ];
+        Syy = N[ Total[Power[$logY - $meanLogY, 2]] ];
+        Sxy = N[ Total[ (x - $meanX) * ($logY - $meanLogY) ] ];
+        b = N[ Exp[Sxy / Sxx] ];
+        a = N[ Exp[$meanLogY - $meanX * Log[b]] ];
+        $yReal = a * b ^ x;
+        $r = Sxy / (Sqrt[Sxx] * Sqrt[Syy]);
+        Join[ {a, b}, { $r, Power[$r, 2], y - $yReal}]
+      ],
+      GetRegDataError[x, y]
+    ];
+
+TiEulerExpReg[x_, y_, z_, t_] := TiEulerExpReg[ExpandList[x, z], ExpandList[y, z]];
+
+TiEulerExpReg[x_, y_, z_] := If[ListQ[z], TiEulerExpReg[ExpandList[x, z], ExpandList[y, z]], TiEulerExpReg[x, y]];
+
+TiEulerExpReg[x_, y_] :=
+    If[IsRegDataValid[x, y],
+      Block[{a, b, Sxx, Syy, Sxy, $r, $yReal, $meanX, $logY, $meanLogY},
+        $meanX = Mean[x] // N;
+        $logY = Log[y] // N;
+        $meanLogY = Mean[$logY];
+        Sxx = N[ Total[Power[ x - $meanX , 2]] ];
+        Syy = N[ Total[Power[ $logY - $meanLogY, 2]] ];
+        Sxy = N[ Total[ (x - $meanX) * ($logY - $meanLogY) ] ];
+        b = N[ Sxy / Sxx ];
+        a = N[ Exp[$meanLogY - b * $meanX ] ];
+        $yReal = a * E ^ (b * x);
+        $r = Sxy / (Sqrt[Sxx] * Sqrt[Syy]);
+        Join[ {a, b}, { $r, Power[$r, 2], y - $yReal}]
+      ],
+      GetRegDataError[x, y]
+    ];
+
+TiPwrReg[x_, y_, z_, t_] := TiPwrReg[ExpandList[x, z], ExpandList[y, z]];
+
+TiPwrReg[x_, y_, z_] := If[ListQ[z], TiPwrReg[ExpandList[x, z], ExpandList[y, z]], TiPwrReg[x, y]];
+
+TiPwrReg[x_, y_] :=
+    If[IsRegDataValid[x, y],
+      Block[{a, b, $r, $yHat, $n, Sxx, Syy, Sxy, $logX, $logY, $meanLogX, $meanLogY},
+        $n = Length[x];
+        $logX = Log[x] // N;
+        $logY = Log[y] // N;
+        $meanLogX = Mean[$logX];
+        $meanLogY = Mean[$logY];
+        b = N[($n * Total[$logX * $logY] - Total[$logX] * Total[$logY])
+            / ($n * Total[$logX ^ 2] - Total[$logX] ^ 2)];
+        a = N[Exp[1 / $n * Total[$logY] - b / $n * Total[$logX]]];
+        $yHat = a * x ^ b;
+        Sxx = N[ Total[Power[$logX - $meanLogX, 2]] ];
+        Syy = N[ Total[Power[$logY - $meanLogY, 2]] ];
+        Sxy = N[ Total[($logX - $meanLogX) * ($logY - $meanLogY)] ];
+        $r = Sxy / (Sqrt[Sxx] * Sqrt[Syy]);
+        Return[ {a, b, $r, Power[$r, 2], y - $yHat}]
+      ],
+      GetRegDataError[x, y]
+    ];
+
+TiInverseReg[x_, y_, z_, t_] := TiInverseReg[ExpandList[x, z], ExpandList[y, z]];
+
+TiInverseReg[x_, y_, z_] := If[ListQ[z], TiInverseReg[ExpandList[x, z], ExpandList[y, z]], TiInverseReg[x, y]];
+
+TiInverseReg[x_, y_] :=
+    If[IsRegDataValid[x, y],
+      Block[{a, b, $r, $yHat, $n, Sxx, Syy, Sxy, invX, $meanY, $meanInvX},
+        $meanY = Mean[y] // N;
+        invX = N[ 1 / x ];
+        $meanInvX = Mean[invX];
+        Sxx = N[ Total[Power[invX - $meanInvX, 2]] ];
+        Syy = N[ Total[Power[y - $meanY, 2]] ];
+        Sxy = N[ Total[(invX - $meanInvX) * (y - $meanY)] ];
+        b = Sxy / Sxx;
+        a = $meanY - b * $meanInvX;
+        $yHat = a + b / x;
+        $r = Sxy / (Sqrt[Sxx] * Sqrt[Syy]);
+        Join[ {a, b}, { $r, Power[$r, 2], y - $yHat}]
+      ],
+      GetRegDataError[x, y]
+    ];

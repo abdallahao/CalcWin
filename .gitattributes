@@ -1,0 +1,5 @@
+# Normalize text files; keep binaries and the POSIX Gradle launcher intact on checkout.
+* text=auto
+*.png binary
+*.bat text eol=crlf
+gradlew text eol=lf

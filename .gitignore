@@ -1,0 +1,14 @@
+# Gradle / Kotlin / IDE / local build state
+.gradle/
+.kotlin/
+build/
+.idea/
+*.iml
+local.properties
+
+# Logs, local databases and packaged archives
+*.log
+*.db
+*.db-wal
+*.db-shm
+*.zip
