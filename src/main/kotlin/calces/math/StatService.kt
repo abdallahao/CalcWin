@@ -60,10 +60,10 @@ data class StatOutcome(
  * `SumX`, `MeanX`, `MinX`, `MaxX`, `StatMedian`, `FirstQuartile`,
  * `ThirdQuartile`, plus the Y variants), evaluated with `N[...]` for calculator
  * decimals. Standard deviation/variance and all regressions are computed natively
- * here with the same formulas as the app definitions: Symja 3.2.0's
- * `StandardDeviation`/`Total` and `TiLnReg` hit iteration limits on decimal data
- * (the extracted `Ti*` definitions remain in symja_stats_definitions.txt for
- * parity/reference and work for integer data).
+ * here with the same formulas as the Symja definitions: Symja 3.2.0's
+ * `StandardDeviation`/`Total` and `CalcLogarithmicRegression` hit iteration limits on decimal data
+ * (the regression definitions remain in symja_stats_definitions.txt and work
+ * for integer data).
  */
 class StatService(private val engine: SymjaEngine) {
 

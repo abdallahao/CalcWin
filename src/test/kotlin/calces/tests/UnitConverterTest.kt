@@ -17,9 +17,9 @@ import java.math.BigInteger
 /**
  * Characterization tests for the Phase 2 unit-converter data layer.
  *
- * Expected values come from `analysis/spec_notes/metric_expected.txt`: the
- * exact rational factor for all 38 linear rows and the temperature formulas
- * evaluated at terms 1, 0, 32, 100 and -40.
+ * Expected values use standard SI/NIST conversion factors: the exact rational
+ * factor for all 38 linear rows and the temperature formulas evaluated at
+ * terms 1, 0, 32, 100 and -40.
  */
 class UnitConverterTest {
     private val converter: UnitConverter = UnitConverter.loadDefault()
@@ -54,15 +54,18 @@ class UnitConverterTest {
             assertEquals(e.toSymbol, e.toSymbol.trim())
             assertEquals("${e.fromSymbol}►${e.toSymbol}", e.symbol, "from/to split for ${e.symbol}")
             assertTrue(e.factor.isNotBlank(), "blank factor for ${e.symbol}")
+            assertTrue(e.desc.isNotBlank(), "blank description for ${e.symbol}")
+            assertTrue(e.category.isNotBlank(), "blank category for ${e.symbol}")
+            assertTrue(e.code.isNotBlank(), "blank code for ${e.symbol}")
             // Every factor expression must parse (at term = 1) to an exact rational.
             assertNotNull(FactorEvaluator.evaluate(e.factor, Rational.ONE), "factor for ${e.symbol}")
             assertNotNull(converter.factor(e), "converter.factor for ${e.symbol}")
         }
 
-        // Blank categories fall back to "Other" (8 rows have no category).
-        val uncategorized = entries.filter { it.category.isBlank() }
-        assertEquals(8, uncategorized.size)
-        assertTrue(uncategorized.all { it.displayCategory == "Other" })
+        // The eight miscellaneous entries are explicitly categorized as "Other".
+        val miscellaneous = entries.filter { it.category == "Other" }
+        assertEquals(8, miscellaneous.size)
+        assertTrue(miscellaneous.all { it.displayCategory == "Other" })
         assertTrue(entries.filter { it.category.isNotBlank() }.all { it.displayCategory == it.category })
 
         // Exactly the two temperature rows are formulas; their codes match the data.
@@ -215,10 +218,10 @@ class UnitConverterTest {
 
         // 1 J → cal
         val jPerCal = entry("J►cal")
-        assertEquals(r(5000, 20929), converter.convert(jPerCal, Rational.ONE))
-        assertEquals("0.2389029576", converter.convert(jPerCal, Rational.ONE).toDecimalString())
-        assertEquals("0.238903", converter.convert(jPerCal, Rational.ONE).toDecimalString(6))
-        assertEquals(r(20929, 5000), converter.convert(entry("cal►J"), Rational.ONE))
+        assertEquals(r(125, 523), converter.convert(jPerCal, Rational.ONE))
+        assertEquals("0.2390057361", converter.convert(jPerCal, Rational.ONE).toDecimalString())
+        assertEquals("0.239006", converter.convert(jPerCal, Rational.ONE).toDecimalString(6))
+        assertEquals(r(523, 125), converter.convert(entry("cal►J"), Rational.ONE))
 
         // 32 °F → 0 °C, 100 °C → 212 °F and -40 both ways.
         assertEquals(r(0), converter.convert(entry("°F►°C"), r(32)))
@@ -227,11 +230,11 @@ class UnitConverterTest {
         assertEquals(r(-40), converter.convert(entry("°C►°F"), r(-40)))
 
         // Integer and E-notation rows render without scientific notation.
-        assertEquals("30856780000000", converter.convert(entry("pc►km"), Rational.ONE).toDecimalString())
+        assertEquals("30856775814913.673", converter.convert(entry("pc►km"), Rational.ONE).toDecimalString())
         assertEquals("101325", converter.convert(entry("atm►Pa"), Rational.ONE).toDecimalString())
-        assertEquals("0.745699872", converter.convert(entry("hp►kW"), Rational.ONE).toDecimalString())
-        assertEquals("9.80665", converter.convert(entry("kgf•m►J"), Rational.ONE).toDecimalString())
-        assertEquals("125/505857", converter.convert(entry("m²►acre"), Rational.ONE).toString())
+        assertEquals("0.7456998716", converter.convert(entry("hp►kW"), Rational.ONE).toDecimalString())
+        assertEquals("9.80665", converter.convert(entry("kgf·m►J"), Rational.ONE).toDecimalString())
+        assertEquals("78125/316160658", converter.convert(entry("m²►acre"), Rational.ONE).toString())
 
         // Text input: spaces/decimals/fractions parse; garbage and zero denominators return null.
         assertEquals(r(127, 50), converter.convert(inCm, " 1 "))
@@ -248,10 +251,10 @@ class UnitConverterTest {
     fun `factor evaluator is exact and supports the placeholder`() {
         assertEquals(r(127, 50), FactorEvaluator.evaluate("2.54"))
         assertEquals(r(50, 127), FactorEvaluator.evaluate("1/2.54"))
-        assertEquals(r(30856780000000), FactorEvaluator.evaluate("3.085678E13"))
-        assertEquals(r(1, 30856780000000), FactorEvaluator.evaluate("1/3.085678E13"))
-        assertEquals(r(23303121, 31250000), FactorEvaluator.evaluate("745699872/1000000000"))
-        assertEquals(r(5000, 20929), FactorEvaluator.evaluate("5000/20929"))
+        assertEquals(q("3.0856775814913673E13"), FactorEvaluator.evaluate("3.0856775814913673E13"))
+        assertEquals(q("1/3.0856775814913673E13"), FactorEvaluator.evaluate("1/3.0856775814913673E13"))
+        assertEquals(q("0.74569987158227022"), FactorEvaluator.evaluate("0.74569987158227022"))
+        assertEquals(r(125, 523), FactorEvaluator.evaluate("125/523"))
         assertEquals(r(9, 5), FactorEvaluator.evaluate("1.8"))
         assertEquals(r(196133, 2), FactorEvaluator.evaluate("196133/2"))
         assertEquals(r(0), FactorEvaluator.evaluate("0"))
@@ -535,7 +538,7 @@ class UnitConverterTest {
         assertEquals(listOf("25", "26", "27", "28"), pressure.map { it.order })
         assertTrue(pressure.all { it.displayCategory == "Pressure conversion" })
 
-        // The 8 uncategorized rows are selectable and searchable under "Other".
+        // The 8 miscellaneous rows are selectable and searchable under "Other".
         val other = converter.search(category = "Other")
         assertEquals(8, other.size)
         assertEquals(listOf("17", "18", "31", "32", "33", "34", "35", "36"), other.map { it.order })
@@ -549,7 +552,7 @@ class UnitConverterTest {
         // "gallon": case-insensitive substring over symbol/desc/category/order/code matches
         // FOUR rows, not two: the two "gallon ..." rows plus the reverse rows whose desc
         // says "US gallons"/"UK gallons" (substring "gallon" is inside "gallons").
-        // Lead confirmed substring semantics for task-6; assert the exact four entries.
+        // Substring matching includes the reverse rows' descriptions as well.
         val gallon = converter.search("gallon")
         assertEquals(listOf("13", "14", "15", "16"), gallon.map { it.order })
         assertEquals(
@@ -573,8 +576,8 @@ class UnitConverterTest {
         assertEquals(listOf("25", "26", "27", "28"), pressurePa.map { it.order })
         assertEquals(converter.search("pa", "Pressure conversion"), pressurePa)
 
-        // "psi" appears only in the lbf/in² row (Other bucket), not in the Pressure category.
-        assertEquals(listOf("35"), converter.search("psi").map { it.order })
+        // "psi" appears in both forward and reverse descriptions in the Other bucket.
+        assertEquals(listOf("35", "36"), converter.search("psi").map { it.order })
 
         // Search over order and code fields.
         assertEquals(listOf("01"), converter.search("01").map { it.order })
@@ -696,9 +699,9 @@ class UnitConverterTest {
 
         // Rounding precision is configurable.
         val cal = converter.pretty(entry("J►cal"), r(1), maxDecimals = 2)
-        assertEquals(r(5000, 20929), cal.output)
+        assertEquals(r(125, 523), cal.output)
         assertEquals("0.24", cal.outputDecimal)
-        assertEquals("5000/20929", cal.outputFraction)
+        assertEquals("125/523", cal.outputFraction)
 
         // Temperature formula result.
         val f2c = converter.pretty(entry("°F►°C"), r(100))
@@ -726,11 +729,11 @@ class UnitConverterTest {
 
     private companion object {
         fun r(n: Long, d: Long = 1): Rational = Rational.of(n, d)
+        fun q(value: String): Rational = FactorEvaluator.evaluate(value)
 
         /**
          * Exact expected outputs for `convert(entry, Rational.ONE)` on the 38
-         * non-temperature rows, copied from `analysis/spec_notes/metric_expected.txt`
-         * (lines 1-36 and 39-40). Canonical numerator/denominator pairs.
+         * non-temperature rows. Canonical numerator/denominator pairs.
          */
         val EXPECTED_LINEAR: Map<String, Rational> = mapOf(
             "in►cm" to r(127, 50),
@@ -743,34 +746,34 @@ class UnitConverterTest {
             "km►mile" to r(15625, 25146),
             "n mile►m" to r(1852),
             "m►n mile" to r(1, 1852),
-            "acre►m²" to r(505857, 125),
-            "m²►acre" to r(125, 505857),
-            "gal(US)►L" to r(946353, 250000),
-            "L►gal(US)" to r(250000, 946353),
+            "acre►m²" to q("4046.8564224"),
+            "m²►acre" to q("1/4046.8564224"),
+            "gal(US)►L" to q("3.785411784"),
+            "L►gal(US)" to q("1/3.785411784"),
             "gal(UK)►L" to r(454609, 100000),
             "L►gal(UK)" to r(100000, 454609),
-            "pc►km" to r(30856780000000),
-            "km►pc" to r(1, 30856780000000),
+            "pc►km" to q("3.0856775814913673E13"),
+            "km►pc" to q("1/3.0856775814913673E13"),
             "km/h►m/s" to r(5, 18),
             "m/s►km/h" to r(18, 5),
-            "oz►g" to r(354369, 12500),
-            "g►oz" to r(12500, 354369),
-            "lb►kg" to r(1133981, 2500000),
-            "kg►l" to r(2500000, 1133981),
+            "oz►g" to q("28.349523125"),
+            "g►oz" to q("1/28.349523125"),
+            "lb►kg" to q("0.45359237"),
+            "kg►lb" to q("1/0.45359237"),
             "atm►Pa" to r(101325),
             "Pa►atm" to r(1, 101325),
-            "mmHg►Pa" to r(166653, 1250),
-            "Pa►mmHg" to r(1250, 166653),
-            "hp►kW" to r(23303121, 31250000),
-            "kW►hp" to r(31250000, 23303121),
+            "mmHg►Pa" to q("133.3224"),
+            "Pa►mmHg" to q("1/133.3224"),
+            "hp►kW" to q("0.74569987158227022"),
+            "kW►hp" to q("1/0.74569987158227022"),
             "kgf/cm²►Pa" to r(196133, 2),
             "Pa►kgf/cm²" to r(2, 196133),
-            "kgf•m►J" to r(196133, 20000),
-            "J►kgf•m" to r(20000, 196133),
+            "kgf·m►J" to r(196133, 20000),
+            "J►kgf·m" to r(20000, 196133),
             "lbf/in²►kPa" to r(6894757, 1000000),
             "kPa►lbf/in²" to r(1000000, 6894757),
-            "J►cal" to r(5000, 20929),
-            "cal►J" to r(20929, 5000),
+            "J►cal" to r(125, 523),
+            "cal►J" to r(523, 125),
         )
 
         /** Terms evaluated for the two temperature rows (metric_expected.txt lines 37-38). */

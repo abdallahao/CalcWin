@@ -10,8 +10,8 @@ import kotlin.math.abs
  *
  * The first six properties mirror `scientific_constants.json` (with [order]
  * being the zero-based JSON index, since the file has no explicit order field):
- *  - [unit]: raw unit markup, e.g. `"JT<sup><small>-1</small></sup>"`.
- *  - [cleanUnit]: Unicode rendering for display, e.g. `"JT⁻¹"`.
+ *  - [unit]: clean SI unit text, e.g. `"J T^-1"`.
+ *  - [cleanUnit]: display-ready unit text (currently identical for plain SI units).
  *  - [safeSymbol]: deterministic ASCII identifier used as the Symja variable
  *    name, e.g. `h` → `h_planck` so it cannot collide with calculator
  *    variables or built-in constants.
@@ -19,7 +19,7 @@ import kotlin.math.abs
  *    input; integers stay integers, other values use `BigDecimal` plain or `E`
  *    scientific notation that the app parser accepts.
  *  - [symjaValue]: a Symja-safe numeric expression without bare `E` floats,
- *    e.g. `"1.67262189821*10^(-27)"` or `"299792458"`.
+ *    e.g. `"1.67262192595*10^(-27)"` or `"299792458"`.
  */
 data class ScientificConstant(
     val order: Int,
@@ -188,9 +188,8 @@ class ScientificConstants(private val list: List<ScientificConstant>) {
         }
 
         /**
-         * Renders a raw unit with Unicode superscripts and without HTML:
-         * `<sup><small>-1</small></sup>` → `⁻¹`, `<sup><small>3</small></sup>` →
-         * `³`; any remaining tags are stripped.
+         * Normalizes optional legacy unit markup for display; plain SI unit
+         * strings are returned unchanged.
          */
         private fun cleanUnit(unit: String): String {
             val superscripted = SUP_RE.replace(unit) { match ->
@@ -236,7 +235,7 @@ class ScientificConstants(private val list: List<ScientificConstant>) {
 
         /**
          * Symja-safe numeric expression: an integer when integral, otherwise
-         * `mantissa*10^(exponent)` (e.g. `"1.67262189821*10^(-27)"`) – never a
+         * `mantissa*10^(exponent)` (e.g. `"1.67262192595*10^(-27)"`) – never a
          * bare `E` float.
          */
         private fun symjaValue(value: Double): String {

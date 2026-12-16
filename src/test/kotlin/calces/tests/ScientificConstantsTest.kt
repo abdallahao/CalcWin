@@ -13,7 +13,7 @@ import kotlin.math.abs
 
 /**
  * Characterization tests for the Phase 2 scientific-constants data layer:
- * all 40 CODATA entries, Unicode clean units, deterministic safe symbols,
+ * all 40 CODATA entries, clean SI units, deterministic safe symbols,
  * parser/Symja value renderings, search and loading.
  */
 class ScientificConstantsTest {
@@ -73,13 +73,13 @@ class ScientificConstantsTest {
 
         // Raw JSON values are preserved on the record.
         assertEquals("Proton mass", constant("mp").name)
-        assertEquals(1.67262189821e-27, constant("mp").value)
+        assertEquals(1.67262192595e-27, constant("mp").value)
         assertEquals(299792458.0, constant("C₀").value)
         assertEquals(273.15, constant("t").value)
-        assertEquals(-9.28476462057e-24, constant("µe").value)
-        assertEquals(6.02214085774e23, constant("NA").value)
+        assertEquals(-9.2847646917e-24, constant("µe").value)
+        assertEquals(6.02214076e23, constant("NA").value)
         assertEquals(101325.0, constant("atm").value)
-        assertEquals("Cmol<sup><small>-1</small></sup>", constant("F").unit)
+        assertEquals("C mol^-1", constant("F").unit)
 
         // bySymbol / bySafeSymbol round-trip for every constant, plus null for misses.
         for (c in all) {
@@ -137,43 +137,26 @@ class ScientificConstantsTest {
     // ----------------------------------------------------------------- cleanUnit
 
     @Test
-    fun `clean units render Unicode superscripts and contain no HTML`() {
-        // Raw units keep the original markup; cleanUnit is display-ready Unicode.
-        val expectedRaw = mapOf(
-            "µN" to "JT<sup><small>-1</small></sup>",
-            "µB" to "JT<sup><small>-1</small></sup>",
-            "Vm" to "m<sup><small>3</small></sup>mol<sup><small>-1</small></sup>",
-            "R" to "Jmol<sup><small>-1</small></sup>K<sup><small>-1</small></sup>",
-            "G" to "m<sup><small>3</small></sup>kg<sup><small>-1</small></sup>s<sup><small>-2</small></sup>",
-            "γp" to "s<sup><small>-1</small></sup>T<sup><small>-1</small></sup>",
-            "R∞" to "m<sup><small>-1</small></sup>",
-            "C₁" to "Wm<sup><small>2</small></sup>",
-            "Z₀" to "Ω",
-            "α" to "",
-        )
-        for ((symbol, raw) in expectedRaw) {
-            assertEquals(raw, constant(symbol).unit, "raw unit for $symbol")
-        }
-
-        // Every one of the 40 clean units, in JSON order (the raw HTML superscripts
-        // become Unicode superscript characters; remaining tags are stripped).
+    fun `all units are clean SI strings without markup`() {
+        // Every one of the 40 units, in JSON order.
         val expectedClean = mapOf(
             "mp" to "kg", "mn" to "kg", "me" to "kg", "mµ" to "kg",
-            "a₀" to "m", "h" to "Js", "µN" to "JT⁻¹", "µB" to "JT⁻¹",
-            "ℏ" to "Js", "α" to "", "re" to "m", "λc" to "m",
-            "γp" to "s⁻¹T⁻¹", "λcp" to "m", "λcn" to "m", "R∞" to "m⁻¹",
-            "u" to "kg", "µp" to "JT⁻¹", "µe" to "JT⁻¹", "µn" to "JT⁻¹",
-            "µµ" to "JT⁻¹", "F" to "Cmol⁻¹", "e" to "C", "NA" to "mol⁻¹",
-            "k" to "JK⁻¹", "Vm" to "m³mol⁻¹", "R" to "Jmol⁻¹K⁻¹", "C₀" to "ms⁻¹",
-            "C₁" to "Wm²", "C₂" to "mK", "σ" to "Wm⁻²K⁻⁴", "ε₀" to "Fm⁻¹",
-            "µ₀" to "NA⁻²", "φ₀" to "Wb", "g" to "ms⁻²", "G₀" to "S",
-            "Z₀" to "Ω", "t" to "K", "G" to "m³kg⁻¹s⁻²", "atm" to "Pa",
+            "a₀" to "m", "h" to "J s", "µN" to "J T^-1", "µB" to "J T^-1",
+            "ℏ" to "J s", "α" to "", "re" to "m", "λc" to "m",
+            "γp" to "s^-1 T^-1", "λcp" to "m", "λcn" to "m", "R∞" to "m^-1",
+            "u" to "kg", "µp" to "J T^-1", "µe" to "J T^-1", "µn" to "J T^-1",
+            "µµ" to "J T^-1", "F" to "C mol^-1", "e" to "C", "NA" to "mol^-1",
+            "k" to "J K^-1", "Vm" to "m^3 mol^-1", "R" to "J mol^-1 K^-1", "C₀" to "m s^-1",
+            "C₁" to "W m^2", "C₂" to "m K", "σ" to "W m^-2 K^-4", "ε₀" to "F m^-1",
+            "µ₀" to "N A^-2", "φ₀" to "Wb", "g" to "m s^-2", "G₀" to "S",
+            "Z₀" to "Ω", "t" to "K", "G" to "m^3 kg^-1 s^-2", "atm" to "Pa",
         )
         assertEquals(40, expectedClean.size)
         assertEquals(EXPECTED_SYMBOLS.toSet(), expectedClean.keys)
 
         val tagPattern = Regex("<[^>]*>")
         for (c in all) {
+            assertEquals(expectedClean.getValue(c.symbol), c.unit, "unit for ${c.symbol}")
             assertEquals(expectedClean.getValue(c.symbol), c.cleanUnit, "cleanUnit for ${c.symbol}")
             assertFalse(c.cleanUnit.contains("<"), "raw '<' left in cleanUnit for ${c.symbol}: ${c.cleanUnit}")
             assertFalse(c.cleanUnit.contains(">"), "raw '>' left in cleanUnit for ${c.symbol}: ${c.cleanUnit}")
@@ -183,25 +166,25 @@ class ScientificConstantsTest {
             assertFalse(c.cleanUnit.contains("&"), "HTML entity in cleanUnit for ${c.symbol}")
         }
 
-        // Exact examples from the task description.
-        assertEquals("JT⁻¹", constant("µN").cleanUnit)
-        assertEquals("JT⁻¹", constant("µB").cleanUnit)
-        assertEquals("JT⁻¹", constant("µe").cleanUnit)
-        assertEquals("m³mol⁻¹", constant("Vm").cleanUnit)
-        assertEquals("ms⁻¹", constant("C₀").cleanUnit)
-        assertEquals("mol⁻¹", constant("NA").cleanUnit)
-        assertEquals("Cmol⁻¹", constant("F").cleanUnit)
+        // Representative SI unit strings.
+        assertEquals("J T^-1", constant("µN").cleanUnit)
+        assertEquals("J T^-1", constant("µB").cleanUnit)
+        assertEquals("J T^-1", constant("µe").cleanUnit)
+        assertEquals("m^3 mol^-1", constant("Vm").cleanUnit)
+        assertEquals("m s^-1", constant("C₀").cleanUnit)
+        assertEquals("mol^-1", constant("NA").cleanUnit)
+        assertEquals("C mol^-1", constant("F").cleanUnit)
         assertEquals("Ω", constant("Z₀").cleanUnit)
-        assertEquals("Fm⁻¹", constant("ε₀").cleanUnit)
-        assertEquals("NA⁻²", constant("µ₀").cleanUnit)
-        assertEquals("m³kg⁻¹s⁻²", constant("G").cleanUnit)
-        assertEquals("Wm⁻²K⁻⁴", constant("σ").cleanUnit)
-        assertEquals("Jmol⁻¹K⁻¹", constant("R").cleanUnit)
-        assertEquals("s⁻¹T⁻¹", constant("γp").cleanUnit)
-        assertEquals("m⁻¹", constant("R∞").cleanUnit)
-        assertEquals("Wm²", constant("C₁").cleanUnit)
-        assertEquals("ms⁻²", constant("g").cleanUnit)
-        assertEquals("JK⁻¹", constant("k").cleanUnit)
+        assertEquals("F m^-1", constant("ε₀").cleanUnit)
+        assertEquals("N A^-2", constant("µ₀").cleanUnit)
+        assertEquals("m^3 kg^-1 s^-2", constant("G").cleanUnit)
+        assertEquals("W m^-2 K^-4", constant("σ").cleanUnit)
+        assertEquals("J mol^-1 K^-1", constant("R").cleanUnit)
+        assertEquals("s^-1 T^-1", constant("γp").cleanUnit)
+        assertEquals("m^-1", constant("R∞").cleanUnit)
+        assertEquals("W m^2", constant("C₁").cleanUnit)
+        assertEquals("m s^-2", constant("g").cleanUnit)
+        assertEquals("J K^-1", constant("k").cleanUnit)
         assertEquals("", constant("α").cleanUnit)
     }
 
@@ -214,9 +197,7 @@ class ScientificConstantsTest {
         assertEquals(all, constants.search(""))
         assertEquals(all, constants.search("   "))
 
-        // "proton" matches FOUR constants, not three. The task note said 3, but the data
-        // has Proton mass, Proton gyromagnetic ratio, Proton Compton wavelength and
-        // Proton magnetic moment; assert the exact expected list by name in JSON order.
+        // "proton" matches four names in JSON order.
         val proton = constants.search("proton")
         assertEquals(
             listOf(
@@ -235,7 +216,7 @@ class ScientificConstantsTest {
 
         // "planck" matches the two Planck constants (name and safeSymbol h_planck).
         val planck = constants.search("planck")
-        assertEquals(listOf("Planck constant", "Planck constant,rationalized"), planck.map { it.name })
+        assertEquals(listOf("Planck constant", "Reduced Planck constant"), planck.map { it.name })
         assertEquals(listOf("h", "ℏ"), planck.map { it.symbol })
         assertEquals(2, planck.size)
         assertEquals(planck, constants.search("PLANCK"))
@@ -252,10 +233,10 @@ class ScientificConstantsTest {
         assertEquals(listOf("Vm", "R"), constants.search("molar").map { it.symbol })
         assertEquals(listOf("t"), constants.search("celsius").map { it.symbol })
 
-        // cleanUnit superscripts are searchable, as is the raw HTML unit.
-        val jtPerTesla = constants.search("JT⁻¹")
+        // Clean SI unit text is searchable.
+        val jtPerTesla = constants.search("J T^-1")
         assertEquals(listOf("µN", "µB", "µp", "µe", "µn", "µµ"), jtPerTesla.map { it.symbol })
-        assertEquals(jtPerTesla, constants.search("JT<sup>"), "raw unit match")
+        assertEquals(jtPerTesla, constants.search("j t^-1"), "case-insensitive unit match")
         assertEquals(listOf("a₀", "µB"), constants.search("bohr").map { it.symbol })
         // "mu" matches the µ symbols/names and their mu* safe symbols (8 constants).
         assertEquals(
@@ -263,7 +244,7 @@ class ScientificConstantsTest {
             constants.search("mu").map { it.symbol },
         )
 
-        // "kg" appears in kg-valued constants plus G's unit (m³kg⁻¹s⁻²).
+        // "kg" appears in kg-valued constants plus G's unit (m^3 kg^-1 s^-2).
         val kg = constants.search("kg")
         assertEquals(listOf("mp", "mn", "me", "mµ", "u", "G"), kg.map { it.symbol })
         assertEquals(6, kg.size)
@@ -279,23 +260,23 @@ class ScientificConstantsTest {
     fun `valueExpression and symjaValue are exact deterministic renderings`() {
         // Selected exact valueExpression strings (calculator-input literals; may use E).
         val expectedValueExpressions = mapOf(
-            "mp" to "1.67262189821E-27",
-            "a₀" to "5.291772106712E-11",
-            "µB" to "9.27400999457E-24",
-            "µe" to "-9.28476462057E-24",
-            "h" to "6.62607004081E-34",
-            "α" to "0.007297352566417",
+            "mp" to "1.67262192595E-27",
+            "a₀" to "5.29177210544E-11",
+            "µB" to "9.2740100657E-24",
+            "µe" to "-9.2847646917E-24",
+            "h" to "6.62607015E-34",
+            "α" to "0.0072973525643",
             "C₀" to "299792458",
-            "NA" to "6.02214085774E+23",
-            "F" to "96485.332895",
-            "R" to "8.3144598484848",
+            "NA" to "6.02214076E+23",
+            "F" to "96485.33212",
+            "R" to "8.31446261815324",
             "g" to "9.80665",
-            "C₂" to "0.014387773683",
-            "G₀" to "0.00007748091731018",
+            "C₂" to "0.014387768775039337",
+            "G₀" to "0.00007748091729",
             "t" to "273.15",
-            "γp" to "267522190.018",
-            "R∞" to "10973731.56850865",
-            "Z₀" to "376.730313461",
+            "γp" to "267522187.08",
+            "R∞" to "10973731.568157",
+            "Z₀" to "376.730313412",
             "atm" to "101325",
         )
         assertEquals(18, expectedValueExpressions.size)
@@ -305,23 +286,23 @@ class ScientificConstantsTest {
 
         // Selected exact symjaValue strings (never bare E floats).
         val expectedSymja = mapOf(
-            "mp" to "1.67262189821*10^(-27)",
-            "a₀" to "5.291772106712*10^(-11)",
-            "µB" to "9.27400999457*10^(-24)",
-            "µe" to "-9.28476462057*10^(-24)",
-            "h" to "6.62607004081*10^(-34)",
-            "α" to "7.297352566417*10^(-3)",
+            "mp" to "1.67262192595*10^(-27)",
+            "a₀" to "5.29177210544*10^(-11)",
+            "µB" to "9.2740100657*10^(-24)",
+            "µe" to "-9.2847646917*10^(-24)",
+            "h" to "6.62607015*10^(-34)",
+            "α" to "7.2973525643*10^(-3)",
             "C₀" to "299792458",
-            "NA" to "6.02214085774*10^(23)",
-            "F" to "9.6485332895*10^(4)",
-            "R" to "8.3144598484848*10^(0)",
+            "NA" to "6.02214076*10^(23)",
+            "F" to "9.648533212*10^(4)",
+            "R" to "8.31446261815324*10^(0)",
             "g" to "9.80665*10^(0)",
-            "C₂" to "1.4387773683*10^(-2)",
-            "G₀" to "7.748091731018*10^(-5)",
+            "C₂" to "1.4387768775039337*10^(-2)",
+            "G₀" to "7.748091729*10^(-5)",
             "t" to "2.7315*10^(2)",
-            "γp" to "2.67522190018*10^(8)",
-            "R∞" to "1.097373156850865*10^(7)",
-            "Z₀" to "3.76730313461*10^(2)",
+            "γp" to "2.6752218708*10^(8)",
+            "R∞" to "1.0973731568157*10^(7)",
+            "Z₀" to "3.76730313412*10^(2)",
             "atm" to "101325",
         )
         assertEquals(18, expectedSymja.size)
@@ -330,15 +311,15 @@ class ScientificConstantsTest {
         }
 
         // Explicit requirement spot checks.
-        assertEquals("1.67262189821E-27", constant("mp").valueExpression)
+        assertEquals("1.67262192595E-27", constant("mp").valueExpression)
         assertEquals("299792458", constant("C₀").valueExpression)
         assertEquals("9.80665", constant("g").valueExpression)
         assertTrue(
-            constant("µe").valueExpression.startsWith("-9.28476462057E-24"),
+            constant("µe").valueExpression.startsWith("-9.2847646917E-24"),
             "µe valueExpression must preserve the negative sign: ${constant("µe").valueExpression}",
         )
         assertFalse(constant("µe").symjaValue.contains("E"), "symjaValue must not use bare E")
-        assertTrue(constant("µe").symjaValue.startsWith("-9.28476462057*10^("), "µe symjaValue: ${constant("µe").symjaValue}")
+        assertTrue(constant("µe").symjaValue.startsWith("-9.2847646917*10^("), "µe symjaValue: ${constant("µe").symjaValue}")
 
         // All 40: integer-vs-decimal rule, format, exact value and relative tolerance.
         val integralConstants = all.filter { it.value == Math.rint(it.value) && abs(it.value) < 1e15 }
@@ -410,11 +391,11 @@ class ScientificConstantsTest {
             assertEquals(c.symjaValue, variables.getValue(c.safeSymbol))
         }
         assertTrue(variables.values.none { it.contains("E") || it.contains("e") }, "no bare E/e in substituted values")
-        assertEquals("1.67262189821*10^(-27)", variables["mp"])
+        assertEquals("1.67262192595*10^(-27)", variables["mp"])
         assertEquals("299792458", variables["c_0"])
         assertEquals("9.80665*10^(0)", variables["g_std"])
-        assertEquals("-9.28476462057*10^(-24)", variables["mu_e"])
-        assertEquals("6.02214085774*10^(23)", variables["N_A"])
+        assertEquals("-9.2847646917*10^(-24)", variables["mu_e"])
+        assertEquals("6.02214076*10^(23)", variables["N_A"])
 
         val known = constants.toKnownSymbols()
         assertEquals(40, known.size)

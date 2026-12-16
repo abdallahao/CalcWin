@@ -5,7 +5,7 @@ import kotlinx.serialization.Serializable
 /**
  * Result presentation mode. Mirrors the EvaluateConfig output format enum
  * (NORMAL, COMPLEX, POLAR_COORDINATES, DMS, MIXED_FRACTION, PERCENT,
- * FACTOR_INTEGER, DIV_MOD) from PRE_BUILD_SPEC.md §1.2.
+ * FACTOR_INTEGER, DIV_MOD).
  */
 @Serializable
 enum class OutputFormat(val label: String, val description: String) {

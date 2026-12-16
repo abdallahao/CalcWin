@@ -34,9 +34,9 @@ data class GraphImportResult(
  * </document>
  * ```
  *
- * Tag and attribute names follow the app (`function`, `startT` with legacy
+ * Tag and attribute names follow CalcWin (`function`, `startT` with legacy
  * `starT`, `value`/`freq`, `xValues`/`yValues`, `topY`/`bottomY`, …). A few
- * clean-port attributes are added for lossless round-trips (`id`, per-item
+ * Additional CalcWin attributes are added for lossless round-trips (`id`, per-item
  * analysis flags, extra `bounds` appearance fields) and are ignored by the app.
  *
  * Import is tolerant: unknown elements/attributes are ignored, missing

@@ -10,9 +10,7 @@ import java.sql.ResultSet
 /**
  * SQLite history repository.
  *
- * Schema follows PRE_BUILD_SPEC.md §3.6: table `history` plus `schema_migrations`
- * (the Android app had no SQLite/Room for user data; this is the clean port's
- * proposed schema). The token-tree JSON is stored verbatim in `input_json`
+ * Schema: table `history` plus `schema_migrations`. The token-tree JSON is stored verbatim in `input_json`
  * (version 2.0 AST document) and the formatted result in `output_json`.
  *
  * The number of rows is capped at [limit] (default 1000); the newest rows win.

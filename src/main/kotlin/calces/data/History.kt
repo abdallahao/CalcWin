@@ -1,6 +1,6 @@
 package calces.data
 
-/** One history row (mirrors the `history` table from PRE_BUILD_SPEC.md §3.6). */
+/** One history row (mirrors the `history` table). */
 data class HistoryEntry(
     val id: Long,
     val createdAt: Long,

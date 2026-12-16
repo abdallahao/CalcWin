@@ -22,7 +22,7 @@ dependencies {
     implementation(compose.desktop.currentOs)
     implementation(compose.material3)
 
-    // Math / CAS engine and LaTeX rendering (see PRE_BUILD_SPEC.md §1)
+    // Math / CAS engine and LaTeX rendering
     implementation("org.matheclipse:matheclipse-core:3.2.0")
     implementation("org.scilab.forge:jlatexmath:1.0.7")
 

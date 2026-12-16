@@ -8,7 +8,7 @@ import java.sql.DriverManager
 /**
  * Single SQLite database (`%APPDATA%\CalcWin\calces.db`).
  *
- * Schema follows PRE_BUILD_SPEC.md §3.6:
+ * Schema:
  *  - migration 1: `history`
  *  - migration 2 (Phase 2): `user_functions`, `variable_store`
  *  - migration 3 (Phase 3): `graph_workspaces`, `graph_items`
@@ -88,7 +88,7 @@ object CalcesDatabase {
                     )
                     """.trimIndent(),
                 )
-                // Phase 3 migration 3: graph workspaces/items (PRE_BUILD_SPEC.md §3.6).
+                // Phase 3 migration 3: graph workspaces/items.
                 st.execute(
                     """
                     CREATE TABLE IF NOT EXISTS graph_workspaces (

@@ -15,7 +15,7 @@ import java.sql.ResultSet
 
 /**
  * SQLite persistence for graph workspaces (migration 3: `graph_workspaces` +
- * `graph_items`, PRE_BUILD_SPEC.md §3.6).
+ * `graph_items`).
  *
  *  - `view_json` stores the [GraphViewport] JSON.
  *  - each item is stored in `graph_items` with its ordering `position`, kind,

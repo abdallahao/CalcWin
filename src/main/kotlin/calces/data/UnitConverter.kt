@@ -202,7 +202,7 @@ data class MetricConversionEntry(
 object FactorEvaluator {
     /**
      * Evaluates [expression], substituting [term] for every `{term}` occurrence.
-     * A plain factor such as `"2.54"` or `"745699872/1000000000"` ignores [term].
+     * A plain factor such as `"2.54"` or `"0.74569987158227022"` ignores [term].
      */
     fun evaluate(expression: String, term: Rational = Rational.ONE): Rational =
         ExpressionParser(expression, term).parse()

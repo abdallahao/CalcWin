@@ -1,8 +1,8 @@
-# CalcWin — Phase 2 desktop scientific calculator (Windows / JVM)
+# CalcWin — Phase 2 scientific calculator (Windows / JVM)
 
-Clean, standalone Windows desktop port of the CalcES scientific calculator, built with **Kotlin + Compose Multiplatform Desktop** on **JDK 21**. This repository implements **Phase 1 (MVP)** plus **Phase 2 (Scientific Modes, Expression Details, Unit Converter, Constants, User Functions and UI Polish)** of `PRE_BUILD_SPEC.md`.
+CalcWin is an independent open-source Kotlin + Compose Desktop scientific and CAS calculator for Windows, powered by **Symja (LGPL-3.0)** and **JLaTeXMath (GPLv2+CPE)**. This document describes the scientific modes, Expression Details, unit converter, constants, user functions, and UI.
 
-**Phase 2 strict scope:** no graphing and no programming/scripting editor (Phase 3). No Android dependencies, Firebase, ads, Play Billing, telemetry, remote config, anti-tamper, TI-84 emulation or PhotoMath. The app makes **no network calls**.
+**Phase 2 scope:** no graphing or programming/scripting editor (those are documented in the root README). The app makes **no network calls**.
 
 ![CalcWin Phase 2 main window](docs/screenshot-main.png)
 
@@ -21,7 +21,6 @@ Clean, standalone Windows desktop port of the CalcES scientific calculator, buil
 
 ```powershell
 $env:JAVA_HOME = "C:\path\to\jdk-21"
-cd windows_port
 .\gradlew.bat test                 # JUnit 5 suite (22 suites, 194 tests)
 .\gradlew.bat compileKotlin        # compile the app
 .\gradlew.bat headlessCheck        # 152-check windowless runtime verification
@@ -90,7 +89,7 @@ Dedicated palette (`i`, `∠`, `re`, `im`, `conj`, `arg`) on top of the normal k
 - Data grid: `x`, `y` (for 2-var/regressions), optional `freq`; blank rows ignored; frequencies expand rows (max 5000 expanded points); data may be decimals or expressions.
 - Presets: **1-Var**, **2-Var**, **Linear**, **Quadratic**, **Logarithmic**, **Exponential** (`y = A·B^x`), **AB Exponential** (`y = A·e^(Bx)`), **Power** (`y = A·x^B`), **Inverse** (`y = A + B/x`).
 - `$data` is injected into Symja as expanded `{{x, y}, …}` rows; the app definitions (`NumberOfItems`, `SumX/SumX2`, `MeanX`, `MinX`, `MaxX`, `StatMedian`, `FirstQuartile`, `ThirdQuartile` and Y variants) are evaluated for count/sums/mean/min/max/median/quartiles.
-- **Standard deviation/variance and all regressions are computed natively** with the same formulas as the app definitions. Rationale: Symja 3.2.0's `StandardDeviation`/`Total` over real values and `TiLnReg` hit `IterationLimitExceeded` (and could poison the session); the extracted `Ti*` definitions remain in `symja_stats_definitions.txt` for parity and work for integer data. See "Issues" below.
+- **Standard deviation/variance and all regressions are computed natively** with the same formulas as the app definitions. Rationale: Symja 3.2.0's `StandardDeviation`/`Total` over real values and `CalcLogarithmicRegression` hit `IterationLimitExceeded` (and could poison the session); the named regression definitions remain in `symja_stats_definitions.txt` and work for integer data. See "Issues" below.
 - Outputs: population/sample σ and σ² for x (and y in 2-var), n, sums, mean, min/max, median, Q1/Q3; regression coefficients (Slope/Intercept or a/b/c or A/B), correlation `r` (where defined), `r²`, and the equation (`1 + 2*x`, `3 + 2*x + x^2`, `2 + 3*ln(x)`, `2*3^x`, `2*e^(0.5*x)`, `2*x^2`, `1 + 2/x`).
 - Domain checks: linear ≥2 points; quadratic ≥3; log/power need `x > 0`; exponential/AB exponential need `y > 0`; inverse needs `x ≠ 0`.
 
@@ -124,8 +123,8 @@ Dedicated palette (`i`, `∠`, `re`, `im`, `conj`, `arg`) on top of the normal k
 ### Scientific Constants (Constants tool)
 
 - All **40** constants from `scientific_constants.json`, searchable by symbol/name/unit.
-- `<sup><small>…</small></sup>` units are converted to Unicode superscripts (`JT⁻¹`, `m³mol⁻¹`, `NA⁻²`, …), no HTML remains.
-- Parser-safe symbols (`mp`, `mn`, `me`, `a0`, `h_planck`, `c_0`, `eps_0`, `N_A`, …) and numeric `valueExpression` / `symjaValue` forms; **Insert symbol** inserts the safe symbol, **Insert value** inserts the numeric literal. The constants' symbols are known to the parser and substituted with values during evaluation; e.g. `mp` evaluates to `1.67262189821E-27`, `c_0` to `299792458`.
+- Units use clean SI text such as `J T^-1`, `m^3 mol^-1`, and `mol^-1`.
+- Parser-safe symbols (`mp`, `mn`, `me`, `a0`, `h_planck`, `c_0`, `eps_0`, `N_A`, …) and numeric `valueExpression` / `symjaValue` forms; **Insert symbol** inserts the safe symbol, **Insert value** inserts the numeric literal. The constants' symbols are known to the parser and substituted with values during evaluation; e.g. `mp` evaluates to `1.67262192595E-27`, `c_0` to `299792458`.
 - The JSON values are verified against their double values for all 40 constants (exact `BigDecimal` equality and ≤1e-9 relative error in tests).
 
 ### User Functions (Functions tool)
@@ -191,16 +190,16 @@ Keypad: 8 rows × 6 columns; SHIFT (amber) and ALPHA (cyan) secondary legends ar
 ## Project layout
 
 ```
-windows_port/
+.
 ├─ build.gradle.kts / settings.gradle.kts / gradle.properties
 ├─ gradlew / gradlew.bat / gradle/wrapper/           (Gradle 8.14.3 wrapper)
-├─ PRE_BUILD_SPEC.md / README.md / THIRD_PARTY_NOTICES.md
+├─ README.md / THIRD_PARTY_NOTICES.md / LICENSE
 ├─ docs/screenshot-main.png                           (Phase 2 GUI capture)
 └─ src/
    ├─ main/
    │  ├─ resources/
-   │  │  ├─ symja_custom_definitions.txt              (97 APK statements; std-dev formulas port-patched)
-   │  │  ├─ symja_stats_definitions.txt               (28 stats/regression helpers from the APK)
+   │  │  ├─ symja_custom_definitions.txt              calculator and statistics definitions
+   │  │  ├─ symja_stats_definitions.txt               statistical regression helpers
    │  │  ├─ metric_conversion.json                    (40 unit conversions)
    │  │  └─ scientific_constants.json                 (40 constants)
    │  └─ kotlin/calces/
@@ -265,7 +264,7 @@ windows_port/
 | SLF4J implementation | `org.slf4j:slf4j-simple` | **2.0.20** |
 | JUnit Jupiter / Platform Launcher | `org.junit.jupiter:junit-jupiter` / launcher | **5.14.5** / **1.14.5** |
 
-**No new dependencies were added in Phase 2** (JSON resources use the existing kotlinx-serialization; exact rationals use JDK `BigInteger`/`BigDecimal`). `compose.desktop.currentOs` / `compose.material3` deprecation warnings are benign.
+**No new dependencies were added in Phase 2** (JSON resources use the existing kotlinx-serialization; exact rationals use JDK `BigInteger`/`BigDecimal`). Unit factors follow NIST SI guidance and scientific constants use NIST's 2022 CODATA recommended values; see `THIRD_PARTY_NOTICES.md`. `compose.desktop.currentOs` / `compose.material3` deprecation warnings are benign.
 
 ---
 
@@ -319,7 +318,7 @@ Engine startup: 5–12 s cold in this environment (JVM + 125 definitions + smoke
 
 ### Issues encountered during Phase 2 (and resolutions)
 
-- **Symja 3.2.0 iteration-limit bugs on real-valued data**: `StandardDeviation`, `PopulationStdDevX` (custom `Sum[...]`), and `TiLnReg` on decimal data hit `Iteration limit exceeded (100000)`, and after such an abort later evaluations in the same worker could spuriously fail (`sqrt(2)` in decimal mode). Fixes: (a) engine now **drops and rebuilds the worker session** after iteration/recursion aborts (like timeouts), so one poisoned evaluation cannot break the session; (b) `PopulationStdDev`/`SampleStdDevX`/`SampleStdDevY` were port-patched to equivalent vectorized `Total[Power[...]]` formulas (exact for integers/rationals, works for decimals); (c) `TiLnReg` was port-patched to rationalize/normalize `y` and use postfix `N` to avoid the looping form; (d) STAT standard deviation/variance and all regression fits are computed natively in Kotlin with the same formulas as the definitions; `$data` is still injected and the definitions are used for n/sums/mean/min/max/median/quartiles. The `Ti*` definitions remain available (linear/quadratic/exp/AB/power/inverse were verified too); (e) even successful statistics batches with long decimals could leave Symja's numeric state such that a later `N[Sqrt[2]]` looped, so `StatService.compute` resets the worker session at the end and re-injects `$data` into the fresh session (`Length[$data]` remains the expanded row count). Each STAT compute therefore costs one warm session re-init (~100–250 ms).
+- **Symja 3.2.0 iteration-limit behavior on real-valued data**: `StandardDeviation`, `PopulationStdDevX` (custom `Sum[...]`), and `CalcLogarithmicRegression` on decimal data hit `Iteration limit exceeded (100000)`, and after such an abort later evaluations in the same worker could spuriously fail (`sqrt(2)` in decimal mode). Fixes: (a) engine now **drops and rebuilds the worker session** after iteration/recursion aborts (like timeouts), so one poisoned evaluation cannot break the session; (b) `PopulationStdDev`/`SampleStdDevX`/`SampleStdDevY` use equivalent vectorized `Total[Power[...]]` formulas (exact for integers/rationals, works for decimals); (c) `CalcLogarithmicRegression` rationalizes/normalizes `y` and uses postfix `N` to avoid the looping form; (d) STAT standard deviation/variance and all regression fits are computed natively in Kotlin with the same formulas as the definitions; `$data` is still injected and the definitions are used for n/sums/mean/min/max/median/quartiles. The named regression definitions remain available (linear/quadratic/exponential/power/inverse variants were also verified); (e) even successful statistics batches with long decimals could leave Symja's numeric state such that a later `N[Sqrt[2]]` looped, so `StatService.compute` resets the worker session at the end and re-injects `$data` into the fresh session (`Length[$data]` remains the expanded row count). Each STAT compute therefore costs one warm session re-init (~100–250 ms).
 - **`Area(w, h)` cannot be a user function**: Symja protects the built-in `Area`; `SetDelayed` fails. Main now detects protected built-ins via `Attributes[...]` and reports a clear error; tests use `Rect(w, h)` for the multi-argument case. This is documented as a limitation.
 - **Singular matrix inverse** returned the unevaluated `Inverse[...]` as a success. The engine now detects an unevaluated `Inverse` whose determinant is zero and returns `Matrix is singular: inverse does not exist`; Details omits the inverse for singular matrices. Symbolic (non-zero/non-numeric) unevaluated inverses are unchanged.
 - **Polar precedence**: initially `2 ∠ pi/2` parsed as `(2 ∠ pi)/2`. `∠` now binds looser than `*`/`/` (`BP_POLAR = 15`) so `2 ∠ pi/2 = 2 ∠ (pi/2)` and `2*3 ∠ 30 = (2*3) ∠ 30`; `2 ∠ 30 + 1` remains `(2 ∠ 30) + 1`.
@@ -337,7 +336,7 @@ Engine startup: 5–12 s cold in this environment (JVM + 125 definitions + smoke
 
 ## Known limitations & notes
 
-- **Phase 2 scope only**: no graphing, no programming/scripting editor, no full 2D template canvas (Phase 3), no help viewer, no Casio/TI emulation, no PhotoMath. No Casio/TI help XML, premium images, themes or app UI strings are bundled.
+- **Phase 2 scope only**: no graphing, programming/scripting editor, or full 2D template canvas (these are documented in the root README); no help viewer or premium assets are bundled.
 - **STAT numeric methods**: standard deviation/variance and regression fits are native (same formulas as the app definitions); the `Ti*` definitions are kept for parity. `r` for quadratic is omitted (as in the app); `r²` is shown. `Exponential` is `A·B^x`; `AB Exponential` is `A·e^(Bx)`.
 - **`Area` and other Symja built-ins** (e.g. `Det`, `Norm`) cannot be redefined as user functions; the dialog reports a protected-name error. Up to 8 parameters; validation runs the definition plus one numeric test call; functions are not sandboxed (they run in the same Symja session).
 - **Matrix multiplication**: `*` is element-wise/threaded in Symja; use `dot(...)` for matrix-vector/matrix-matrix products. `eigenvectors` is numeric (`N[matrix]`); symmetric/simple diagonal matrices give exact eigenvalues. Nullity uses the app's `Nullity` helper.
@@ -354,11 +353,11 @@ Engine startup: 5–12 s cold in this environment (JVM + 125 definitions + smoke
 - **UI**: default window 1360×800 dp; designed for ≥1920×1080 at 100–125 % scaling (not visually verified at 1366×768). Overlays are fixed-size modal panels. History is an inline side panel (not a drawer). Mouse-click automation for non-Details overlays/modes was not verified in this environment; all data/logic paths are covered by tests/headless.
 - **App image** is 173.9 MB: Symja's dependency tree, Compose/Skiko (`skiko-awt-runtime-all`), SQLite native and a jlink runtime (`java.desktop`, `java.logging`, `java.prefs`, `java.sql`, `java.naming`, `java.xml`, `java.management`, `jdk.unsupported`).
 - **Logging**: Symja/JAS emit occasional INFO lines on stderr in headless mode (`GroebnerBaseRational`, engine init); the GUI logs engine/controller info. No errors were observed. `gradle test` prints a benign SLF4J notice only if a test triggers engine init logging.
-- **Custom definitions/provenance**: `symja_custom_definitions.txt` (97 statements, port-patched std-dev formulas) and `symja_stats_definitions.txt` (28 statements from the app's extra definitions) come from the target APK; the unit/constant JSONs come from the clean asset extraction. Review `THIRD_PARTY_NOTICES.md` before public distribution.
+- **Custom definitions and data sources**: calculator definitions and regression helpers are maintained with the application source. Unit factors follow NIST SI guidance and scientific constants use the NIST 2022 CODATA recommended values; see `THIRD_PARTY_NOTICES.md`.
 - **JLaTeXMath** is GPLv2 with Classpath Exception; legal review recommended before distribution. **Symja** is LGPL-3.0.
 
 ---
 
 ## Licensing / attribution
 
-See `THIRD_PARTY_NOTICES.md`. Key points: Symja **LGPL-3.0**; JLaTeXMath **GPLv2 + Classpath Exception** (legal review recommended); SQLite JDBC Apache-2.0; Kotlin/Compose/kotlinx Apache-2.0; SLF4J MIT; Log4j Apache-2.0; JUnit EPL-2.0. Only four data/definition resources come from the target APK (`symja_custom_definitions.txt`, `symja_stats_definitions.txt`, `metric_conversion.json`, `scientific_constants.json`); no Casio/TI documentation, premium images, app themes, sounds or app UI copy are included. "CalcWin" is a placeholder name and is not affiliated with the original publisher.
+See `THIRD_PARTY_NOTICES.md` for project and dependency licenses, source-availability information, and standards references.

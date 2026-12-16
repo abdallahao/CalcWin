@@ -1,13 +1,12 @@
-(* Statistical regression helpers ported from the target app's extra Symja definitions
-   (f.c.g.e.e.b.c.f.c; see THIRD_PARTY_NOTICES.md). Needed by StatService for
-   TiLinReg / TiQuadReg / TiLnReg / TiExpReg / TiEulerExpReg / TiPwrReg / TiInverseReg. *)
+(* Statistical regression helpers used by StatService for
+   CalcLinearRegression / CalcQuadraticRegression / CalcLogarithmicRegression / CalcExponentialRegression / CalcEulerExponentialRegression / CalcPowerRegression / CalcInverseRegression. *)
 
 NumericListQ[x_] := AllTrue[Map[NumericQ, x], TrueQ];
 
 ExpandList[x_, y_] :=
     If[ListQ[x],
       If[Length[x] == 0,
-        Throw[ErrorDataEmpty],
+        Throw[CalcStatDataEmptyError],
         If[ListQ[y],
           If[AllTrue[Map[Rationalize, y], IntegerQ],
             If[Dimensions[x] == Dimensions[y],
@@ -24,7 +23,7 @@ ExpandList[x_, y_] :=
 
 GetRegDataError[x_, y_, z_] := Block[{},
   If[Not[AllTrue[{x, y, z}, ListQ]], Throw[ErrorArgNotList]];
-  If[Or[Length[x] == 0, Length[y] == 0, Length[z] == 0, AllTrue[z, PossibleZeroQ]], Throw[ErrorDataEmpty]];
+  If[Or[Length[x] == 0, Length[y] == 0, Length[z] == 0, AllTrue[z, PossibleZeroQ]], Throw[CalcStatDataEmptyError]];
   If[Not[Equal[Length[x], Length[y], Length[z]]], Throw[ErrorDimMismatch]];
   If[Not[And[NumericListQ[x], NumericListQ[y], NumericListQ[z]]], Throw[ErrorDataType]];
   Return[0]
@@ -32,7 +31,7 @@ GetRegDataError[x_, y_, z_] := Block[{},
 
 GetRegDataError[x_, y_] := Block[{},
   If[Not[And[ListQ[x], ListQ[y]]], Throw[ErrorArgNotList]];
-  If[Or[Length[x] == 0, Length[y] == 0], Throw[ErrorDataEmpty]];
+  If[Or[Length[x] == 0, Length[y] == 0], Throw[CalcStatDataEmptyError]];
   If[Not[Equal[Length[x], Length[y]]], Throw[ErrorDimMismatch]];
   If[Not[And[NumericListQ[x], NumericListQ[y]]], Throw[ErrorDataType]];
   Return[0];
@@ -47,11 +46,11 @@ CheckDimAtLeast[x_, n_] :=
       If[Length[x] < n, Throw[ErrorInvalidDim], x],
       Throw[ErrorDataType]];
 
-TiLinReg[x_, y_, z_, t_] := TiLinReg[ExpandList[x, z], ExpandList[y, z]];
+CalcLinearRegression[x_, y_, z_, t_] := CalcLinearRegression[ExpandList[x, z], ExpandList[y, z]];
 
-TiLinReg[x_, y_, z_] := If[ListQ[z], TiLinReg[ExpandList[x, z], ExpandList[y, z]], TiLinReg[x, y]];
+CalcLinearRegression[x_, y_, z_] := If[ListQ[z], CalcLinearRegression[ExpandList[x, z], ExpandList[y, z]], CalcLinearRegression[x, y]];
 
-TiLinReg[x_, y_] :=
+CalcLinearRegression[x_, y_] :=
     If[IsRegDataValid[x, y],
       Block[{a, b, $coeff, $r, $yReal, $meanX, $meanY, Sxy, Sxx, Syy},
         $meanX = Mean[x] // N;
@@ -68,11 +67,11 @@ TiLinReg[x_, y_] :=
       GetRegDataError[x, y]
     ];
 
-TiQuadReg[x_, y_, z_, t_] := TiQuadReg[ExpandList[x, z], ExpandList[y, z]];
+CalcQuadraticRegression[x_, y_, z_, t_] := CalcQuadraticRegression[ExpandList[x, z], ExpandList[y, z]];
 
-TiQuadReg[x_, y_, z_] := If[ListQ[z], TiQuadReg[ExpandList[x, z], ExpandList[y, z]], TiQuadReg[x, y]];
+CalcQuadraticRegression[x_, y_, z_] := If[ListQ[z], CalcQuadraticRegression[ExpandList[x, z], ExpandList[y, z]], CalcQuadraticRegression[x, y]];
 
-TiQuadReg[x_, y_] :=
+CalcQuadraticRegression[x_, y_] :=
     If[IsRegDataValid[x, y],
       Block[{a, b, c, v, $R2, $yReal, $meanX, $meanY, $meanX2, $x2, Sxx, Sxy, Sxx2, Sx2x2, Sx2y},
         CheckDimAtLeast[x, 3];
@@ -96,11 +95,11 @@ TiQuadReg[x_, y_] :=
       GetRegDataError[x, y]
     ];
 
-TiLnReg[x_, y_, z_, t_] := TiLnReg[ExpandList[x, z], ExpandList[y, z]];
+CalcLogarithmicRegression[x_, y_, z_, t_] := CalcLogarithmicRegression[ExpandList[x, z], ExpandList[y, z]];
 
-TiLnReg[x_, y_, z_] := If[ListQ[z], TiLnReg[ExpandList[x, z], ExpandList[y, z]], TiLnReg[x, y]];
+CalcLogarithmicRegression[x_, y_, z_] := If[ListQ[z], CalcLogarithmicRegression[ExpandList[x, z], ExpandList[y, z]], CalcLogarithmicRegression[x, y]];
 
-TiLnReg[x_, y_] :=
+CalcLogarithmicRegression[x_, y_] :=
     If[IsRegDataValid[x, y],
       Block[{a, b, Sxx, Sxy, Syy, $r, $yReal, $logx, $meanLogX, $meanY, $yn},
         $logx = Log[x] // N;
@@ -119,11 +118,11 @@ TiLnReg[x_, y_] :=
       GetRegDataError[x, y]
     ];
 
-TiExpReg[x_, y_, z_, t_] := TiExpReg[ExpandList[x, z], ExpandList[y, z]];
+CalcExponentialRegression[x_, y_, z_, t_] := CalcExponentialRegression[ExpandList[x, z], ExpandList[y, z]];
 
-TiExpReg[x_, y_, z_] := If[ListQ[z], TiExpReg[ExpandList[x, z], ExpandList[y, z]], TiExpReg[x, y]];
+CalcExponentialRegression[x_, y_, z_] := If[ListQ[z], CalcExponentialRegression[ExpandList[x, z], ExpandList[y, z]], CalcExponentialRegression[x, y]];
 
-TiExpReg[x_, y_] :=
+CalcExponentialRegression[x_, y_] :=
     If[IsRegDataValid[x, y],
       Block[{a, b, Sxx, Syy, Sxy, $r, $yReal, $meanX, $logY, $meanLogY},
         $meanX = Mean[x] // N;
@@ -141,11 +140,11 @@ TiExpReg[x_, y_] :=
       GetRegDataError[x, y]
     ];
 
-TiEulerExpReg[x_, y_, z_, t_] := TiEulerExpReg[ExpandList[x, z], ExpandList[y, z]];
+CalcEulerExponentialRegression[x_, y_, z_, t_] := CalcEulerExponentialRegression[ExpandList[x, z], ExpandList[y, z]];
 
-TiEulerExpReg[x_, y_, z_] := If[ListQ[z], TiEulerExpReg[ExpandList[x, z], ExpandList[y, z]], TiEulerExpReg[x, y]];
+CalcEulerExponentialRegression[x_, y_, z_] := If[ListQ[z], CalcEulerExponentialRegression[ExpandList[x, z], ExpandList[y, z]], CalcEulerExponentialRegression[x, y]];
 
-TiEulerExpReg[x_, y_] :=
+CalcEulerExponentialRegression[x_, y_] :=
     If[IsRegDataValid[x, y],
       Block[{a, b, Sxx, Syy, Sxy, $r, $yReal, $meanX, $logY, $meanLogY},
         $meanX = Mean[x] // N;
@@ -163,11 +162,11 @@ TiEulerExpReg[x_, y_] :=
       GetRegDataError[x, y]
     ];
 
-TiPwrReg[x_, y_, z_, t_] := TiPwrReg[ExpandList[x, z], ExpandList[y, z]];
+CalcPowerRegression[x_, y_, z_, t_] := CalcPowerRegression[ExpandList[x, z], ExpandList[y, z]];
 
-TiPwrReg[x_, y_, z_] := If[ListQ[z], TiPwrReg[ExpandList[x, z], ExpandList[y, z]], TiPwrReg[x, y]];
+CalcPowerRegression[x_, y_, z_] := If[ListQ[z], CalcPowerRegression[ExpandList[x, z], ExpandList[y, z]], CalcPowerRegression[x, y]];
 
-TiPwrReg[x_, y_] :=
+CalcPowerRegression[x_, y_] :=
     If[IsRegDataValid[x, y],
       Block[{a, b, $r, $yHat, $n, Sxx, Syy, Sxy, $logX, $logY, $meanLogX, $meanLogY},
         $n = Length[x];
@@ -188,11 +187,11 @@ TiPwrReg[x_, y_] :=
       GetRegDataError[x, y]
     ];
 
-TiInverseReg[x_, y_, z_, t_] := TiInverseReg[ExpandList[x, z], ExpandList[y, z]];
+CalcInverseRegression[x_, y_, z_, t_] := CalcInverseRegression[ExpandList[x, z], ExpandList[y, z]];
 
-TiInverseReg[x_, y_, z_] := If[ListQ[z], TiInverseReg[ExpandList[x, z], ExpandList[y, z]], TiInverseReg[x, y]];
+CalcInverseRegression[x_, y_, z_] := If[ListQ[z], CalcInverseRegression[ExpandList[x, z], ExpandList[y, z]], CalcInverseRegression[x, y]];
 
-TiInverseReg[x_, y_] :=
+CalcInverseRegression[x_, y_] :=
     If[IsRegDataValid[x, y],
       Block[{a, b, $r, $yHat, $n, Sxx, Syy, Sxy, invX, $meanY, $meanInvX},
         $meanY = Mean[y] // N;

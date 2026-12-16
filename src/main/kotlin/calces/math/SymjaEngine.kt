@@ -26,7 +26,7 @@ class EngineInitException(message: String, cause: Throwable? = null) : Exception
 /**
  * Single-threaded Symja worker with cancellation and timeout.
  *
- * Design (PRE_BUILD_SPEC.md §1):
+ * Design:
  *  - all Symja work runs on one dedicated daemon thread (Symja EvalEngine is not
  *    thread-safe); callers may call [evaluate] concurrently and are serialized.
  *  - recursion limit 512, iteration limit 100000, default timeout 60 s.
@@ -746,7 +746,7 @@ class SymjaEngine(
         const val ITERATION_LIMIT: Int = 100_000
         private const val INIT_TIMEOUT_MS: Long = 120_000L
 
-        /** Base definitions + statistical regression helpers (TiLinReg/TiQuadReg/…). */
+        /** Base definitions + statistical regression helpers (CalcLinearRegression/CalcQuadraticRegression/…). */
         val DEFAULT_DEFINITION_RESOURCES: List<String> = listOf(
             "/symja_custom_definitions.txt",
             "/symja_stats_definitions.txt",

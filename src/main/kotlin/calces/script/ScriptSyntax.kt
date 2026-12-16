@@ -227,7 +227,7 @@ object ScriptSyntax {
 
     /**
      * Symja/Mathematica built-in functions and constants, plus the calculator's custom
-     * definitions (`SinDegree`, `TiLinReg`, …). User-defined functions are supplied at
+     * definitions (`SinDegree`, `CalcLinearRegression`, …). User-defined functions are supplied at
      * highlight time via the `userFunctions` parameter.
      */
     val BUILTINS: Set<String> = setOf(
@@ -280,9 +280,11 @@ object ScriptSyntax {
         "ArcCosDegree", "ArcTanDegree", "ArcCotDegree", "ArcSecDegree", "ArcCscDegree", "ArcSinGradian",
         "ArcCosGradian", "ArcTanGradian", "ArcCotGradian", "ArcSecGradian", "ArcCscGradian", "ArgDegree",
         "ArgGradian", "DIntegrate", "DLimit", "DLimitNegative", "DLimitPositive", "DNIntegrate", "DProduct",
-        "DSum", "UndefinedIntegrate", "NumericDerivative", "CasioMatrixPower", "MatrixTimes", "Multiply",
-        "Nullity", "Permutation", "CDFNormalDistP", "CDFNormalDistQ", "CDFNormalDistR", "TiLinReg",
-        "TiQuadReg", "TiExpReg", "TiEulerExpReg", "TiInverseReg", "TiLnReg", "TiPwrReg", "VectorAngleDegree",
+        "DSum", "UndefinedIntegrate", "NumericDerivative", "CalcMatrixPower", "MatrixTimes", "Multiply",
+        "CalcStatDataEmptyError",
+        "Nullity", "Permutation", "CDFNormalDistP", "CDFNormalDistQ", "CDFNormalDistR", "CalcLinearRegression",
+        "CalcQuadraticRegression", "CalcExponentialRegression", "CalcEulerExponentialRegression", "CalcInverseRegression", "CalcLogarithmicRegression", "CalcPowerRegression",
+        "CalcCorrelationCoefficient", "CalcCoefficientOfDetermination", "VectorAngleDegree",
         "VectorAngleGradian", "ExpandList", "ISurd", "AbsVector", "CheckDimAtLeast", "GetRegDataError",
         "IsRegDataValid",
     )

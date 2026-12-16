@@ -576,7 +576,7 @@ object HeadlessCheck {
             checks += check(
                 "scientific constants 40 entries / clean units / safe symbols",
                 consts.all().size == 40 && consts.all().none { it.cleanUnit.contains("<") } &&
-                    consts.bySymbol("µN")?.cleanUnit == "JT⁻¹" && consts.bySymbol("C₀")?.cleanUnit == "ms⁻¹" &&
+                    consts.bySymbol("µN")?.cleanUnit == "J T^-1" && consts.bySymbol("C₀")?.cleanUnit == "m s^-1" &&
                     consts.toVariablesMap().size == 40 && consts.all().map { it.safeSymbol }.distinct().size == 40,
                 "${consts.all().size} constants, ${consts.toVariablesMap().size} variables",
             )

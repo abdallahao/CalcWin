@@ -8,7 +8,7 @@ import java.nio.file.Paths
  * Application data locations.
  *
  * On Windows the database lives at `%APPDATA%\CalcWin\calces.db` and settings
- * at `%APPDATA%\CalcWin\settings.json` (PRE_BUILD_SPEC.md §3.6). For
+ * at `%APPDATA%\CalcWin\settings.json`. For
  * non-Windows/test environments where APPDATA is not set, a `~/.calcwin`
  * fallback is used.
  */
