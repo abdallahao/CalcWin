@@ -8,8 +8,8 @@ plugins {
     id("org.jetbrains.compose") version "1.13.0"
 }
 
-group = "calces"
-version = "0.1.0"
+group = "calcwin"
+version = "1.0.2"
 
 kotlin {
     jvmToolchain(21)
@@ -58,7 +58,7 @@ tasks.test {
 tasks.register<JavaExec>("headlessCheck") {
     group = "verification"
     description = "Run engine, LaTeX renderer and SQLite smoke checks in headless mode"
-    mainClass.set("calces.MainKt")
+    mainClass.set("calcwin.MainKt")
     classpath = sourceSets["main"].runtimeClasspath
     args("--headless-check")
     jvmArgs("-Djava.awt.headless=true", "-Dfile.encoding=UTF-8")
@@ -66,13 +66,13 @@ tasks.register<JavaExec>("headlessCheck") {
 
 compose.desktop {
     application {
-        mainClass = "calces.MainKt"
+        mainClass = "calcwin.MainKt"
         jvmArgs += listOf("-Dfile.encoding=UTF-8")
 
         nativeDistributions {
             targetFormats(TargetFormat.Msi, TargetFormat.Exe)
             packageName = "CalcWin"
-            packageVersion = "1.0.0"
+            packageVersion = "1.0.2"
             description = "Clean desktop scientific calculator"
             vendor = "CalcWin"
             modules(

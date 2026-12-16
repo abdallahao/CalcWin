@@ -16,4 +16,4 @@ dependencyResolutionManagement {
     }
 }
 
-rootProject.name = "calces-desktop"
+rootProject.name = "calcwin-desktop"
