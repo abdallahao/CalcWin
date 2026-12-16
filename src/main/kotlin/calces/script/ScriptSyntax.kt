@@ -226,8 +226,8 @@ object ScriptSyntax {
     )
 
     /**
-     * Symja/Mathematica built-in functions and constants, plus the calculator's custom
-     * definitions (`SinDegree`, `CalcLinearRegression`, …). User-defined functions are supplied at
+     * Symja/Mathematica built-in functions and constants, plus CalcWin's custom
+     * definitions (`SinDegree`, `Nullity`, …). User-defined functions are supplied at
      * highlight time via the `userFunctions` parameter.
      */
     val BUILTINS: Set<String> = setOf(
@@ -274,19 +274,12 @@ object ScriptSyntax {
         // strings and conversion
         "StringLength", "StringJoin", "StringSplit", "StringReplace", "StringTake", "StringDrop",
         "StringReverse", "ToString", "ToExpression", "IntegerString", "Characters", "StringMatchQ",
-        // CalcWin custom definitions (symja_custom_definitions.txt / symja_stats_definitions.txt)
+        // CalcWin definitions from calcwin_definitions.wl
         "SinDegree", "CosDegree", "TanDegree", "CotDegree", "SecDegree", "CscDegree", "SinGradian",
         "CosGradian", "TanGradian", "CotGradian", "SecGradian", "CscGradian", "ArcSinDegree",
         "ArcCosDegree", "ArcTanDegree", "ArcCotDegree", "ArcSecDegree", "ArcCscDegree", "ArcSinGradian",
         "ArcCosGradian", "ArcTanGradian", "ArcCotGradian", "ArcSecGradian", "ArcCscGradian", "ArgDegree",
-        "ArgGradian", "DIntegrate", "DLimit", "DLimitNegative", "DLimitPositive", "DNIntegrate", "DProduct",
-        "DSum", "UndefinedIntegrate", "NumericDerivative", "CalcMatrixPower", "MatrixTimes", "Multiply",
-        "CalcStatDataEmptyError",
-        "Nullity", "Permutation", "CDFNormalDistP", "CDFNormalDistQ", "CDFNormalDistR", "CalcLinearRegression",
-        "CalcQuadraticRegression", "CalcExponentialRegression", "CalcEulerExponentialRegression", "CalcInverseRegression", "CalcLogarithmicRegression", "CalcPowerRegression",
-        "CalcCorrelationCoefficient", "CalcCoefficientOfDetermination", "VectorAngleDegree",
-        "VectorAngleGradian", "ExpandList", "ISurd", "AbsVector", "CheckDimAtLeast", "GetRegDataError",
-        "IsRegDataValid",
+        "ArgGradian", "Nullity", "Permutation", "VectorAngleDegree", "VectorAngleGradian",
     )
 
     /**

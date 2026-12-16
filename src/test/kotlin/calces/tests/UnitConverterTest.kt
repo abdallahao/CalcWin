@@ -15,7 +15,7 @@ import org.junit.jupiter.api.Test
 import java.math.BigInteger
 
 /**
- * Characterization tests for the Phase 2 unit-converter data layer.
+ * Characterization tests for the conversion catalog and exact rational engine.
  *
  * Expected values use standard SI/NIST conversion factors: the exact rational
  * factor for all 38 linear rows and the temperature formulas evaluated at
@@ -24,10 +24,10 @@ import java.math.BigInteger
 class UnitConverterTest {
     private val converter: UnitConverter = UnitConverter.loadDefault()
     private val entries: List<MetricConversionEntry> = converter.all()
-    private val bySymbol: Map<String, MetricConversionEntry> = entries.associateBy { it.symbol }
+    private val byId: Map<String, MetricConversionEntry> = entries.associateBy { it.id }
 
-    private fun entry(symbol: String): MetricConversionEntry =
-        bySymbol[symbol] ?: error("No metric conversion entry with symbol '$symbol'")
+    private fun entry(id: String): MetricConversionEntry =
+        byId[id] ?: error("No metric conversion entry with id '$id'")
 
     private fun resourceText(name: String): String =
         requireNotNull(UnitConverter::class.java.getResourceAsStream("/$name")) { "missing classpath resource /$name" }
@@ -38,47 +38,34 @@ class UnitConverterTest {
     // ------------------------------------------------------------------ catalog
 
     @Test
-    fun `loads all 40 entries in order with unique symbols and parseable factors`() {
+    fun `loads all 40 entries with unique ids and parseable factors`() {
         assertEquals(40, entries.size)
-
-        // Orders are "01".."40" in file order.
-        assertEquals((1..40).map { it.toString().padStart(2, '0') }, entries.map { it.order })
-        assertEquals(40, entries.map { it.symbol }.toSet().size, "symbols must be unique")
-        assertEquals(40, entries.map { it.order }.toSet().size, "orders must be unique")
+        assertEquals(entries.size, entries.map { it.id }.toSet().size, "ids must be unique")
+        assertEquals(
+            setOf("Length", "Area", "Volume", "Mass", "Speed", "Pressure", "Energy", "Temperature"),
+            entries.map { it.group }.toSet(),
+        )
 
         for (e in entries) {
-            assertTrue(e.symbol.contains("►"), "symbol must contain ►: ${e.symbol}")
-            assertTrue(e.fromSymbol.isNotBlank(), "blank from-unit for ${e.symbol}")
-            assertTrue(e.toSymbol.isNotBlank(), "blank to-unit for ${e.symbol}")
-            assertEquals(e.fromSymbol, e.fromSymbol.trim())
-            assertEquals(e.toSymbol, e.toSymbol.trim())
-            assertEquals("${e.fromSymbol}►${e.toSymbol}", e.symbol, "from/to split for ${e.symbol}")
-            assertTrue(e.factor.isNotBlank(), "blank factor for ${e.symbol}")
-            assertTrue(e.desc.isNotBlank(), "blank description for ${e.symbol}")
-            assertTrue(e.category.isNotBlank(), "blank category for ${e.symbol}")
-            assertTrue(e.code.isNotBlank(), "blank code for ${e.symbol}")
-            // Every factor expression must parse (at term = 1) to an exact rational.
-            assertNotNull(FactorEvaluator.evaluate(e.factor, Rational.ONE), "factor for ${e.symbol}")
-            assertNotNull(converter.factor(e), "converter.factor for ${e.symbol}")
+            assertTrue(Regex("[a-z][a-z0-9_]*").matches(e.id), "invalid id: ${e.id}")
+            assertTrue(e.label.isNotBlank(), "blank label for ${e.id}")
+            assertTrue(e.group.isNotBlank(), "blank group for ${e.id}")
+            assertTrue(e.fromUnit.isNotBlank(), "blank from-unit for ${e.id}")
+            assertTrue(e.toUnit.isNotBlank(), "blank to-unit for ${e.id}")
+            assertEquals(e.fromUnit, e.fromUnit.trim())
+            assertEquals(e.toUnit, e.toUnit.trim())
+            assertTrue(e.factorExpr.isNotBlank(), "blank factor for ${e.id}")
+            // Every factor expression must parse exactly when value is bound to 1.
+            assertNotNull(FactorEvaluator.evaluate(e.factorExpr, Rational.ONE), "factor for ${e.id}")
+            assertNotNull(converter.factor(e), "converter.factorExpr for ${e.id}")
         }
 
-        // The eight miscellaneous entries are explicitly categorized as "Other".
-        val miscellaneous = entries.filter { it.category == "Other" }
-        assertEquals(8, miscellaneous.size)
-        assertTrue(miscellaneous.all { it.displayCategory == "Other" })
-        assertTrue(entries.filter { it.category.isNotBlank() }.all { it.displayCategory == it.category })
-
-        // Exactly the two temperature rows are formulas; their codes match the data.
         val formulas = entries.filter { it.isFormula }
         assertEquals(2, formulas.size, "exactly two formula rows expected")
-        assertEquals(listOf("°F►°C", "°C►°F"), formulas.map { it.symbol })
-        assertEquals(listOf("37", "38"), formulas.map { it.order })
-        assertEquals(listOf("F_to_C", "C_to_F"), formulas.map { it.code })
-        assertEquals(listOf("Temperature conversion", "Temperature conversion"), formulas.map { it.displayCategory })
-        assertTrue(entries.filter { it.category == "Temperature conversion" }.all { it.isFormula })
-
-        // No other row carries the placeholder.
-        assertTrue(entries.filter { !it.isFormula }.all { !it.factor.contains("{term}") })
+        assertEquals(listOf("f_to_c", "c_to_f"), formulas.map { it.id })
+        assertEquals(listOf("Temperature", "Temperature"), formulas.map { it.group })
+        assertTrue(entries.filter { it.group == "Temperature" }.all { it.isFormula })
+        assertTrue(entries.filter { !it.isFormula }.all { !it.factorExpr.contains("{value}") })
     }
 
     // ------------------------------------------------------- exact linear factors
@@ -88,24 +75,24 @@ class UnitConverterTest {
         val linear = entries.filter { !it.isFormula }
         assertEquals(38, linear.size)
         assertEquals(38, EXPECTED_LINEAR.size)
-        assertEquals(EXPECTED_LINEAR.keys, linear.map { it.symbol }.toSet())
+        assertEquals(EXPECTED_LINEAR.keys, linear.map { it.id }.toSet())
 
         val five = r(5)
         for (e in linear) {
-            val expected = EXPECTED_LINEAR.getValue(e.symbol)
+            val expected = EXPECTED_LINEAR.getValue(e.id)
 
             // The expected table itself must be canonical (guards typos in this test).
-            assertEquals(BigInteger.ONE, expected.numerator.gcd(expected.denominator), "expected ${e.symbol}")
-            assertTrue(expected.denominator > BigInteger.ZERO, "expected denominator ${e.symbol}")
+            assertEquals(BigInteger.ONE, expected.numerator.gcd(expected.denominator), "expected ${e.id}")
+            assertTrue(expected.denominator > BigInteger.ZERO, "expected denominator ${e.id}")
 
-            assertEquals(expected, converter.factor(e), "factor(${e.symbol})")
-            assertEquals(expected, converter.convert(e, Rational.ONE), "1 ${e.symbol}")
-            assertEquals(expected * five, converter.convert(e, five), "5 ${e.symbol}")
-            assertEquals(expected * five, converter.convert(e, 5), "5 (Int overload) ${e.symbol}")
-            assertEquals(expected * five, converter.convert(e, 5L), "5 (Long overload) ${e.symbol}")
-            assertEquals(expected, converter.convert(e, "1"), "text 1 ${e.symbol}")
-            assertEquals(expected * five, converter.convert(e, "5"), "text 5 ${e.symbol}")
-            assertEquals(expected * five, converter.convert(e, "10/2"), "text 10/2 ${e.symbol}")
+            assertEquals(expected, converter.factor(e), "factor(${e.id})")
+            assertEquals(expected, converter.convert(e, Rational.ONE), "1 ${e.id}")
+            assertEquals(expected * five, converter.convert(e, five), "5 ${e.id}")
+            assertEquals(expected * five, converter.convert(e, 5), "5 (Int overload) ${e.id}")
+            assertEquals(expected * five, converter.convert(e, 5L), "5 (Long overload) ${e.id}")
+            assertEquals(expected, converter.convert(e, "1"), "text 1 ${e.id}")
+            assertEquals(expected * five, converter.convert(e, "5"), "text 5 ${e.id}")
+            assertEquals(expected * five, converter.convert(e, "10/2"), "text 10/2 ${e.id}")
         }
 
         // Linear rows come in reciprocal forward/reverse pairs (19 pairs); converting
@@ -115,12 +102,12 @@ class UnitConverterTest {
             val reverse = linear[i + 1]
             assertEquals(
                 Rational.ONE,
-                EXPECTED_LINEAR.getValue(forward.symbol) * EXPECTED_LINEAR.getValue(reverse.symbol),
-                "expected reciprocal pair ${forward.symbol} / ${reverse.symbol}",
+                EXPECTED_LINEAR.getValue(forward.id) * EXPECTED_LINEAR.getValue(reverse.id),
+                "expected reciprocal pair ${forward.id} / ${reverse.id}",
             )
             val value = r(37, 4)
             val roundTrip = converter.convert(reverse, converter.convert(forward, value))
-            assertEquals(value, roundTrip, "round-trip ${forward.symbol} then ${reverse.symbol}")
+            assertEquals(value, roundTrip, "round-trip ${forward.id} then ${reverse.id}")
         }
     }
 
@@ -128,16 +115,16 @@ class UnitConverterTest {
 
     @Test
     fun `temperature formulas evaluate exactly at key terms and round-trip`() {
-        val fToC = entry("°F►°C")
-        val cToF = entry("°C►°F")
+        val fToC = entry("f_to_c")
+        val cToF = entry("c_to_f")
         assertTrue(fToC.isFormula)
         assertTrue(cToF.isFormula)
-        assertEquals("({term}-32)/1.8", fToC.factor)
-        assertEquals("{term}*1.8+32", cToF.factor)
-        assertEquals("°F", fToC.fromSymbol)
-        assertEquals("°C", fToC.toSymbol)
-        assertEquals("°C", cToF.fromSymbol)
-        assertEquals("°F", cToF.toSymbol)
+        assertEquals("({value}-32)/1.8", fToC.factorExpr)
+        assertEquals("{value}*1.8+32", cToF.factorExpr)
+        assertEquals("°F", fToC.fromUnit)
+        assertEquals("°C", fToC.toUnit)
+        assertEquals("°C", cToF.fromUnit)
+        assertEquals("°F", cToF.toUnit)
 
         assertEquals(listOf(r(1), r(0), r(32), r(100), r(-40)), TEMP_TERMS)
 
@@ -149,7 +136,7 @@ class UnitConverterTest {
             assertEquals(EXPECTED_C_TO_F[i], converter.convert(cToF, term.toString()), "°C→°F text $term")
         }
 
-        // factor(entry) evaluates the formula at term = 1.
+        // factor(entry) evaluates the formula with value = 1.
         assertEquals(r(-155, 9), converter.factor(fToC))
         assertEquals(r(169, 5), converter.factor(cToF))
         assertEquals(converter.convert(fToC, Rational.ONE), converter.factor(fToC))
@@ -195,7 +182,7 @@ class UnitConverterTest {
     @Test
     fun `spot checks for representative conversions`() {
         // 1 in → 2.54 cm
-        val inCm = entry("in►cm")
+        val inCm = entry("in_to_cm")
         assertEquals(r(127, 50), converter.convert(inCm, Rational.ONE))
         assertEquals("127/50", converter.convert(inCm, Rational.ONE).toString())
         assertEquals("2.54", converter.convert(inCm, Rational.ONE).toDecimalString())
@@ -205,36 +192,36 @@ class UnitConverterTest {
         assertEquals("6.4516", converter.convert(inCm, "2.54")!!.toDecimalString())
 
         // 1 km/h → m/s
-        val kmh = entry("km/h►m/s")
+        val kmh = entry("kmh_to_ms")
         assertEquals(r(5, 18), converter.convert(kmh, Rational.ONE))
         assertEquals("0.2777777778", converter.convert(kmh, Rational.ONE).toDecimalString())
         assertEquals(r(5, 18), converter.convert(kmh, "1"))
         assertEquals(r(5, 18), converter.convert(kmh, "1/1"))
 
         // 1 kgf/cm² → Pa
-        val kgfPerCm2 = entry("kgf/cm²►Pa")
+        val kgfPerCm2 = entry("kgf_cm2_to_pa")
         assertEquals(r(196133, 2), converter.convert(kgfPerCm2, Rational.ONE))
         assertEquals("98066.5", converter.convert(kgfPerCm2, Rational.ONE).toDecimalString())
 
         // 1 J → cal
-        val jPerCal = entry("J►cal")
+        val jPerCal = entry("j_to_cal")
         assertEquals(r(125, 523), converter.convert(jPerCal, Rational.ONE))
         assertEquals("0.2390057361", converter.convert(jPerCal, Rational.ONE).toDecimalString())
         assertEquals("0.239006", converter.convert(jPerCal, Rational.ONE).toDecimalString(6))
-        assertEquals(r(523, 125), converter.convert(entry("cal►J"), Rational.ONE))
+        assertEquals(r(523, 125), converter.convert(entry("cal_to_j"), Rational.ONE))
 
         // 32 °F → 0 °C, 100 °C → 212 °F and -40 both ways.
-        assertEquals(r(0), converter.convert(entry("°F►°C"), r(32)))
-        assertEquals(r(212), converter.convert(entry("°C►°F"), r(100)))
-        assertEquals(r(-40), converter.convert(entry("°F►°C"), r(-40)))
-        assertEquals(r(-40), converter.convert(entry("°C►°F"), r(-40)))
+        assertEquals(r(0), converter.convert(entry("f_to_c"), r(32)))
+        assertEquals(r(212), converter.convert(entry("c_to_f"), r(100)))
+        assertEquals(r(-40), converter.convert(entry("f_to_c"), r(-40)))
+        assertEquals(r(-40), converter.convert(entry("c_to_f"), r(-40)))
 
         // Integer and E-notation rows render without scientific notation.
-        assertEquals("30856775814913.673", converter.convert(entry("pc►km"), Rational.ONE).toDecimalString())
-        assertEquals("101325", converter.convert(entry("atm►Pa"), Rational.ONE).toDecimalString())
-        assertEquals("0.7456998716", converter.convert(entry("hp►kW"), Rational.ONE).toDecimalString())
-        assertEquals("9.80665", converter.convert(entry("kgf·m►J"), Rational.ONE).toDecimalString())
-        assertEquals("78125/316160658", converter.convert(entry("m²►acre"), Rational.ONE).toString())
+        assertEquals("30856775814913.673", converter.convert(entry("pc_to_km"), Rational.ONE).toDecimalString())
+        assertEquals("101325", converter.convert(entry("atm_to_pa"), Rational.ONE).toDecimalString())
+        assertEquals("0.7456998716", converter.convert(entry("hp_to_kw"), Rational.ONE).toDecimalString())
+        assertEquals("9.80665", converter.convert(entry("kgf_m_to_j"), Rational.ONE).toDecimalString())
+        assertEquals("78125/316160658", converter.convert(entry("m2_to_acre"), Rational.ONE).toString())
 
         // Text input: spaces/decimals/fractions parse; garbage and zero denominators return null.
         assertEquals(r(127, 50), converter.convert(inCm, " 1 "))
@@ -283,26 +270,26 @@ class UnitConverterTest {
         assertEquals(r(1, 2), FactorEvaluator.evaluate("0.5"))
         assertEquals(r(2), FactorEvaluator.evaluate(" ( 1 + 1 ) "))
 
-        // {term} placeholder: default term is 1, explicit values are substituted exactly.
-        assertEquals(r(-155, 9), FactorEvaluator.evaluate("({term}-32)/1.8"))
-        assertEquals(r(169, 5), FactorEvaluator.evaluate("{term}*1.8+32"))
-        assertEquals(r(0), FactorEvaluator.evaluate("({term}-32)/1.8", r(32)))
-        assertEquals(r(340, 9), FactorEvaluator.evaluate("({term}-32)/1.8", r(100)))
-        assertEquals(r(212), FactorEvaluator.evaluate("{term}*1.8+32", r(100)))
-        assertEquals(r(-40), FactorEvaluator.evaluate("({term}-32)/1.8", r(-40)))
-        assertEquals(r(3), FactorEvaluator.evaluate("{term}*2", r(3, 2)))
-        assertEquals(r(3, 2), FactorEvaluator.evaluate(" {term} ", r(3, 2)))
-        assertEquals(r(1), FactorEvaluator.evaluate("{term}"))
-        assertEquals(r(7), FactorEvaluator.evaluate("({term})+(1+2)*2", r(1)))
-        assertEquals(r(2), FactorEvaluator.evaluate("{term}*2/2", r(2)))
-        assertEquals(r(5), FactorEvaluator.evaluate("({term}+1)*2-3", r(3)))
+        // {value} placeholder: the default value is 1 and explicit values substitute exactly.
+        assertEquals(r(-155, 9), FactorEvaluator.evaluate("({value}-32)/1.8"))
+        assertEquals(r(169, 5), FactorEvaluator.evaluate("{value}*1.8+32"))
+        assertEquals(r(0), FactorEvaluator.evaluate("({value}-32)/1.8", r(32)))
+        assertEquals(r(340, 9), FactorEvaluator.evaluate("({value}-32)/1.8", r(100)))
+        assertEquals(r(212), FactorEvaluator.evaluate("{value}*1.8+32", r(100)))
+        assertEquals(r(-40), FactorEvaluator.evaluate("({value}-32)/1.8", r(-40)))
+        assertEquals(r(3), FactorEvaluator.evaluate("{value}*2", r(3, 2)))
+        assertEquals(r(3, 2), FactorEvaluator.evaluate(" {value} ", r(3, 2)))
+        assertEquals(r(1), FactorEvaluator.evaluate("{value}"))
+        assertEquals(r(7), FactorEvaluator.evaluate("({value})+(1+2)*2", r(1)))
+        assertEquals(r(2), FactorEvaluator.evaluate("{value}*2/2", r(2)))
+        assertEquals(r(5), FactorEvaluator.evaluate("({value}+1)*2-3", r(3)))
     }
 
     @Test
     fun `factor evaluator rejects malformed expressions and division by zero`() {
         val malformed = listOf(
             "", "   ", "2+", "*2", "2 3", "2(3)", "(2+3", "2+3)", "foo",
-            "{term", "{term}x", "{x}", "1..2", "1e", "1e+", "2^3", "()",
+            "{term", "{value}x", "{x}", "1..2", "1e", "1e+", "2^3", "()",
             "2*/3", "1//2", "/2", "1/", "2+*3", "--", ".", "1 2", "+", "2-",
         )
         for (expr in malformed) {
@@ -330,7 +317,7 @@ class UnitConverterTest {
         // Placeholder has no effect on malformed surrounding expressions.
         assertThrows(
             IllegalArgumentException::class.java,
-            { FactorEvaluator.evaluate("({term}-32", r(1)) },
+            { FactorEvaluator.evaluate("({value}-32", r(1)) },
             "unbalanced parenthesis",
         )
         assertThrows(
@@ -470,149 +457,130 @@ class UnitConverterTest {
     // ------------------------------------------------------- categories & search
 
     @Test
-    fun `categories are ordered and include Other`() {
+    fun `groups follow first appearance and use standard categories`() {
         assertEquals(
             listOf(
-                "English Metric conversion",
-                "Speed and length conversion",
-                "Pressure conversion",
-                "Power and energy conversion",
-                "Temperature conversion",
-                "Other",
+                "Length",
+                "Area",
+                "Volume",
+                "Speed",
+                "Mass",
+                "Pressure",
+                "Energy",
+                "Temperature",
             ),
             converter.categories(),
         )
-        assertEquals(6, converter.categories().distinct().size)
-        assertEquals("Other", converter.categories().last())
-        assertEquals(converter.categories().toSet(), entries.map { it.displayCategory }.toSet())
+        assertEquals(converter.categories().size, converter.categories().distinct().size)
+        assertEquals(converter.categories().toSet(), entries.map { it.group }.toSet())
 
-        val counts = entries.groupingBy { it.displayCategory }.eachCount()
-        assertEquals(20, counts["English Metric conversion"])
-        assertEquals(2, counts["Speed and length conversion"])
-        assertEquals(4, counts["Pressure conversion"])
-        assertEquals(4, counts["Power and energy conversion"])
-        assertEquals(2, counts["Temperature conversion"])
-        assertEquals(8, counts["Other"])
+        val counts = entries.groupingBy { it.group }.eachCount()
+        assertEquals(12, counts["Length"])
+        assertEquals(2, counts["Area"])
+        assertEquals(4, counts["Volume"])
+        assertEquals(2, counts["Speed"])
+        assertEquals(4, counts["Mass"])
+        assertEquals(8, counts["Pressure"])
+        assertEquals(6, counts["Energy"])
+        assertEquals(2, counts["Temperature"])
 
-        // Custom catalogs: first-appearance order for named categories, "Other" always last
-        // (present or not).
+        // Custom catalogs preserve their own first-appearance group order.
         val custom = UnitConverter(
             listOf(
-                MetricConversionEntry(order = "01", symbol = "a►b", factor = "2", category = "Beta"),
-                MetricConversionEntry(order = "02", symbol = "b►a", factor = "1/2", category = "Alpha"),
-                MetricConversionEntry(order = "03", symbol = "c►d", factor = "3", category = "Beta"),
+                MetricConversionEntry("a_to_b", "Beta", "a", "b", "a to b", "2"),
+                MetricConversionEntry("b_to_a", "Alpha", "b", "a", "b to a", "1/2"),
+                MetricConversionEntry("c_to_d", "Beta", "c", "d", "c to d", "3"),
             ),
         )
-        assertEquals(listOf("Beta", "Alpha", "Other"), custom.categories())
-        assertEquals(listOf("a►b", "c►d"), custom.search(category = "Beta").map { it.symbol })
-        assertTrue(custom.search(category = "Other").isEmpty())
-
-        val otherFirst = UnitConverter(
-            listOf(
-                MetricConversionEntry(order = "01", symbol = "x►y", factor = "1", category = "Other"),
-                MetricConversionEntry(order = "02", symbol = "y►x", factor = "1", category = "Zeta"),
-            ),
-        )
-        assertEquals(listOf("Zeta", "Other"), otherFirst.categories())
+        assertEquals(listOf("Beta", "Alpha"), custom.categories())
+        assertEquals(listOf("a_to_b", "c_to_d"), custom.search(group = "Beta").map { it.id })
     }
 
     @Test
-    fun `search filters by query and category case-insensitively in stable order`() {
-        // Empty / blank query and absent / blank / "All" category return everything.
+    fun `search filters by query and group case-insensitively in stable order`() {
+        // Empty / blank query and absent / blank / "All" group return everything.
         assertEquals(entries, converter.search())
         assertEquals(entries, converter.search(""))
         assertEquals(entries, converter.search("   "))
-        assertEquals(entries, converter.search(category = null))
-        assertEquals(entries, converter.search(category = ""))
-        assertEquals(entries, converter.search(category = "   "))
-        assertEquals(entries, converter.search(category = "All"))
-        assertEquals(entries, converter.search(category = "all"))
+        assertEquals(entries, converter.search(group = null))
+        assertEquals(entries, converter.search(group = ""))
+        assertEquals(entries, converter.search(group = "   "))
+        assertEquals(entries, converter.search(group = "All"))
+        assertEquals(entries, converter.search(group = "all"))
         assertEquals(entries, converter.search("", "All"))
 
-        // Exact displayCategory filter, stable order.
-        val temperature = converter.search(category = "Temperature conversion")
-        assertEquals(listOf("°F►°C", "°C►°F"), temperature.map { it.symbol })
-        assertTrue(temperature.all { it.displayCategory == "Temperature conversion" })
-        val pressure = converter.search("", "Pressure conversion")
-        assertEquals(4, pressure.size)
-        assertEquals(listOf("25", "26", "27", "28"), pressure.map { it.order })
-        assertTrue(pressure.all { it.displayCategory == "Pressure conversion" })
-
-        // The 8 miscellaneous rows are selectable and searchable under "Other".
-        val other = converter.search(category = "Other")
-        assertEquals(8, other.size)
-        assertEquals(listOf("17", "18", "31", "32", "33", "34", "35", "36"), other.map { it.order })
-        assertEquals(other.map { it.order }, converter.search("other").map { it.order })
-
-        // Unknown category -> empty; combined query + unknown category -> empty.
-        assertTrue(converter.search(category = "No such category").isEmpty())
-        assertTrue(converter.search("gallon", "Temperature conversion").isEmpty())
-        assertTrue(converter.search("psi", "Pressure conversion").isEmpty())
-
-        // "gallon": case-insensitive substring over symbol/desc/category/order/code matches
-        // FOUR rows, not two: the two "gallon ..." rows plus the reverse rows whose desc
-        // says "US gallons"/"UK gallons" (substring "gallon" is inside "gallons").
-        // Substring matching includes the reverse rows' descriptions as well.
-        val gallon = converter.search("gallon")
-        assertEquals(listOf("13", "14", "15", "16"), gallon.map { it.order })
+        // Exact group filter, stable order.
+        val temperature = converter.search(group = "Temperature")
+        assertEquals(listOf("f_to_c", "c_to_f"), temperature.map { it.id })
+        assertTrue(temperature.all { it.group == "Temperature" })
+        val pressure = converter.search("", "Pressure")
+        assertEquals(8, pressure.size)
         assertEquals(
-            listOf("gal(US)►L", "L►gal(US)", "gal(UK)►L", "L►gal(UK)"),
-            gallon.map { it.symbol },
+            listOf("atm_to_pa", "pa_to_atm", "mmhg_to_pa", "pa_to_mmhg", "kgf_cm2_to_pa", "pa_to_kgf_cm2", "psi_to_kpa", "kpa_to_psi"),
+            pressure.map { it.id },
+        )
+        assertTrue(pressure.all { it.group == "Pressure" })
+
+        // Unknown group -> empty; combined query + unknown group -> empty.
+        assertTrue(converter.search(group = "No such category").isEmpty())
+        assertTrue(converter.search("gallon", "Temperature").isEmpty())
+        assertEquals(listOf("psi_to_kpa", "kpa_to_psi"), converter.search("psi", "Pressure").map { it.id })
+
+        // "gallon" matches both forward and reverse labels.
+        val gallon = converter.search("gallon")
+        assertEquals(
+            listOf("us_gal_to_l", "l_to_us_gal", "uk_gal_to_l", "l_to_uk_gal"),
+            gallon.map { it.id },
         )
         assertEquals(gallon, converter.search("GALLON"))
         assertEquals(gallon, converter.search("  gallon  "))
-        assertEquals(gallon, converter.search("gallon", "English Metric conversion"))
-        assertTrue(gallon.all { it.displayCategory == "English Metric conversion" })
+        assertEquals(gallon, converter.search("gallon", "Volume"))
+        assertTrue(gallon.all { it.group == "Volume" })
 
-        // "km/h" matches both speed rows through their symbols, in catalog order.
+        // "km/h" matches both speed rows through their units.
         val kmh = converter.search("km/h")
-        assertEquals(listOf("19", "20"), kmh.map { it.order })
-        assertEquals(listOf("km/h►m/s", "m/s►km/h"), kmh.map { it.symbol })
+        assertEquals(listOf("kmh_to_ms", "ms_to_kmh"), kmh.map { it.id })
         assertEquals(kmh, converter.search("KM/H"))
         assertEquals(kmh, converter.search(" km/h "))
 
-        // Combined query + category.
-        val pressurePa = converter.search("Pa", "Pressure conversion")
-        assertEquals(listOf("25", "26", "27", "28"), pressurePa.map { it.order })
-        assertEquals(converter.search("pa", "Pressure conversion"), pressurePa)
+        // Combined query + group.
+        val pressurePa = converter.search("Pa", "Pressure")
+        assertEquals(pressure, pressurePa)
+        assertEquals(converter.search("pa", "Pressure"), pressurePa)
 
-        // "psi" appears in both forward and reverse descriptions in the Other bucket.
-        assertEquals(listOf("35", "36"), converter.search("psi").map { it.order })
-
-        // Search over order and code fields.
-        assertEquals(listOf("01"), converter.search("01").map { it.order })
-        assertEquals(listOf("37"), converter.search("37").map { it.order })
-        assertEquals(listOf("37"), converter.search("F_to_C").map { it.order })
-        assertEquals(listOf("38"), converter.search("C_to_F").map { it.order })
-        assertEquals(listOf("38"), converter.search("c_to_f").map { it.order })
-
-        // Stable order for a multi-hit query.
-        assertEquals(listOf("13", "14", "15", "16"), converter.search("gal").map { it.order })
+        // IDs, labels, units and groups are all searchable.
+        assertEquals(listOf("f_to_c"), converter.search("F_TO_C").map { it.id })
+        assertEquals(listOf("f_to_c", "c_to_f"), converter.search("°c").map { it.id })
+        assertEquals(listOf("f_to_c", "c_to_f"), converter.search("temperature").map { it.id })
+        assertEquals(listOf("us_gal_to_l", "l_to_us_gal", "uk_gal_to_l", "l_to_uk_gal"), converter.search("gal").map { it.id })
     }
 
     // -------------------------------------------------------------------- loading
 
     @Test
-    fun `loadDefault matches load of resource text and load ignores unknown keys`() {
+    fun `loadDefault matches resource text and requires the clean schema`() {
         val text = resourceText("metric_conversion.json")
         val loaded = UnitConverter.load(text)
         assertEquals(entries, loaded.all())
-        assertEquals(entries.map { it.symbol }, loaded.all().map { it.symbol })
+        assertEquals(entries.map { it.id }, loaded.all().map { it.id })
         assertEquals(converter.categories(), loaded.categories())
         assertEquals(converter.search("gallon"), loaded.search("gallon"))
         // loadDefault is repeatable.
         assertEquals(entries, UnitConverter.loadDefault().all())
 
-        // Unknown keys are ignored at root and entry level; omitted optional fields default.
+        // Unknown keys are ignored, while every schema field is required.
         val customJson = """
             {
               "meta": {"generator": "unit-test", "version": 1},
               "data": [
                 {
-                  "order": "01", "symbol": "a►b", "desc": "a to b", "factor": "2",
-                  "category": "Custom", "code": "A_B", "unknownField": [1, 2, 3]
+                  "id": "a_to_b", "group": "Custom", "fromUnit": "a", "toUnit": "b",
+                  "label": "a to b", "factorExpr": "2", "unknownField": [1, 2, 3]
                 },
-                {"symbol": "b►a", "factor": "1/2", "anotherUnknown": true}
+                {
+                  "id": "b_to_a", "group": "Custom", "fromUnit": "b", "toUnit": "a",
+                  "label": "b to a", "factorExpr": "1/2", "anotherUnknown": true
+                }
               ]
             }
         """.trimIndent()
@@ -620,35 +588,31 @@ class UnitConverterTest {
         assertEquals(2, custom.all().size)
 
         val first = custom.all()[0]
-        assertEquals("01", first.order)
-        assertEquals("a", first.fromSymbol)
-        assertEquals("b", first.toSymbol)
-        assertEquals("a to b", first.desc)
-        assertEquals("Custom", first.displayCategory)
-        assertEquals("A_B", first.code)
-        assertEquals("2", first.factor)
+        assertEquals("a_to_b", first.id)
+        assertEquals("a", first.fromUnit)
+        assertEquals("b", first.toUnit)
+        assertEquals("a to b", first.label)
+        assertEquals("Custom", first.group)
+        assertEquals("2", first.factorExpr)
         assertFalse(first.isFormula)
-        assertTrue(first.factor == "2")
+        assertTrue(first.factorExpr == "2")
         assertEquals(r(2), custom.convert(first, Rational.ONE))
 
         val second = custom.all()[1]
-        assertEquals("", second.order)
-        assertEquals("", second.desc)
-        assertEquals("", second.category)
-        assertEquals("Other", second.displayCategory)
-        assertEquals("", second.code)
-        assertEquals("b", second.fromSymbol)
-        assertEquals("a", second.toSymbol)
+        assertEquals("b_to_a", second.id)
+        assertEquals("b to a", second.label)
+        assertEquals("Custom", second.group)
+        assertEquals("b", second.fromUnit)
+        assertEquals("a", second.toUnit)
         assertFalse(second.isFormula)
         assertEquals(r(1, 2), custom.convert(second, Rational.ONE))
 
-        assertEquals(listOf("Custom", "Other"), custom.categories())
-        assertEquals(listOf("a►b"), custom.search("custom").map { it.symbol })
-        assertEquals(listOf("b►a"), custom.search(category = "Other").map { it.symbol })
+        assertEquals(listOf("Custom"), custom.categories())
+        assertEquals(listOf("a_to_b", "b_to_a"), custom.search("custom").map { it.id })
 
-        // A formula row loaded from custom JSON still evaluates with {term}.
+        // A formula row loaded from custom JSON still evaluates with {value}.
         val customFormula = UnitConverter.load(
-            """{"data":[{"order":"01","symbol":"k►c","desc":"kelvin to celsius","factor":"{term}-273.15","category":"Temperature conversion"}]}""",
+            """{"data":[{"id":"kelvin_to_celsius","group":"Temperature","fromUnit":"K","toUnit":"°C","label":"kelvin to celsius","factorExpr":"{value}-273.15"}]}""",
         )
         val formulaEntry = customFormula.all().single()
         assertTrue(formulaEntry.isFormula)
@@ -669,9 +633,10 @@ class UnitConverterTest {
             """{"data": "not-an-array"}""",
             """{"data": null}""",
             """{"data": [42]}""",
-            """{"data": [{"order": "01", "symbol": "a►b", "factor": 2}]}""",
-            """{"data": [{"order": 1, "symbol": "a►b", "factor": "2"}]}""",
-            """{"data": [{"order": "01", "symbol": "a►b", "factor": "2"}]} trailing""",
+            """{"data": [{"id": "a_to_b", "group": "Custom", "fromUnit": "a", "toUnit": "b", "label": "a to b", "factorExpr": 2}]}""",
+            """{"data": [{"id": "a_to_b", "group": "Custom", "fromUnit": "a", "toUnit": "b", "label": "a to b", "factorExpr": "2"}]} trailing""",
+            """{"data": [{"id": "a_to_b", "group": "Custom", "fromUnit": "a", "toUnit": "b", "factorExpr": "2"}]}""",
+            """{"data": [{"id": "a_to_b", "group": "Custom", "fromUnit": "a", "toUnit": "b", "label": "a to b", "factorExpr": "2"}, {"id": "a_to_b", "group": "Custom", "fromUnit": "a", "toUnit": "b", "label": "a to b", "factorExpr": "2"}]}""",
         )
         for (bad in badInputs) {
             assertThrows(
@@ -686,7 +651,7 @@ class UnitConverterTest {
 
     @Test
     fun `pretty packages exact fraction and decimal output`() {
-        val inCm = entry("in►cm")
+        val inCm = entry("in_to_cm")
         val result: UnitConversionResult = converter.pretty(inCm, Rational.ONE)
         assertEquals(inCm, result.entry)
         assertEquals(Rational.ONE, result.input)
@@ -698,24 +663,24 @@ class UnitConverterTest {
         assertEquals("1", result.inputDecimal)
 
         // Rounding precision is configurable.
-        val cal = converter.pretty(entry("J►cal"), r(1), maxDecimals = 2)
+        val cal = converter.pretty(entry("j_to_cal"), r(1), maxDecimals = 2)
         assertEquals(r(125, 523), cal.output)
         assertEquals("0.24", cal.outputDecimal)
         assertEquals("125/523", cal.outputFraction)
 
         // Temperature formula result.
-        val f2c = converter.pretty(entry("°F►°C"), r(100))
+        val f2c = converter.pretty(entry("f_to_c"), r(100))
         assertEquals(r(340, 9), f2c.output)
         assertEquals("340/9", f2c.outputFraction)
         assertEquals("37.7777777778", f2c.outputDecimal)
         assertEquals("100", f2c.inputFraction)
 
         // Negative result and integer result.
-        val minus40 = converter.pretty(entry("°F►°C"), r(-40))
+        val minus40 = converter.pretty(entry("f_to_c"), r(-40))
         assertEquals(r(-40), minus40.output)
         assertEquals("-40", minus40.outputDecimal)
         assertEquals("-40", minus40.outputFraction)
-        val pa = converter.pretty(entry("atm►Pa"), Rational.ONE)
+        val pa = converter.pretty(entry("atm_to_pa"), Rational.ONE)
         assertEquals("101325", pa.outputDecimal)
         assertEquals("101325", pa.outputFraction)
 
@@ -736,55 +701,55 @@ class UnitConverterTest {
          * non-temperature rows. Canonical numerator/denominator pairs.
          */
         val EXPECTED_LINEAR: Map<String, Rational> = mapOf(
-            "in►cm" to r(127, 50),
-            "cm►in" to r(50, 127),
-            "ft►m" to r(381, 1250),
-            "m►ft" to r(1250, 381),
-            "yd►m" to r(1143, 1250),
-            "m►yd" to r(1250, 1143),
-            "mile►km" to r(25146, 15625),
-            "km►mile" to r(15625, 25146),
-            "n mile►m" to r(1852),
-            "m►n mile" to r(1, 1852),
-            "acre►m²" to q("4046.8564224"),
-            "m²►acre" to q("1/4046.8564224"),
-            "gal(US)►L" to q("3.785411784"),
-            "L►gal(US)" to q("1/3.785411784"),
-            "gal(UK)►L" to r(454609, 100000),
-            "L►gal(UK)" to r(100000, 454609),
-            "pc►km" to q("3.0856775814913673E13"),
-            "km►pc" to q("1/3.0856775814913673E13"),
-            "km/h►m/s" to r(5, 18),
-            "m/s►km/h" to r(18, 5),
-            "oz►g" to q("28.349523125"),
-            "g►oz" to q("1/28.349523125"),
-            "lb►kg" to q("0.45359237"),
-            "kg►lb" to q("1/0.45359237"),
-            "atm►Pa" to r(101325),
-            "Pa►atm" to r(1, 101325),
-            "mmHg►Pa" to q("133.3224"),
-            "Pa►mmHg" to q("1/133.3224"),
-            "hp►kW" to q("0.74569987158227022"),
-            "kW►hp" to q("1/0.74569987158227022"),
-            "kgf/cm²►Pa" to r(196133, 2),
-            "Pa►kgf/cm²" to r(2, 196133),
-            "kgf·m►J" to r(196133, 20000),
-            "J►kgf·m" to r(20000, 196133),
-            "lbf/in²►kPa" to r(6894757, 1000000),
-            "kPa►lbf/in²" to r(1000000, 6894757),
-            "J►cal" to r(125, 523),
-            "cal►J" to r(523, 125),
+            "in_to_cm" to r(127, 50),
+            "cm_to_in" to r(50, 127),
+            "ft_to_m" to r(381, 1250),
+            "m_to_ft" to r(1250, 381),
+            "yd_to_m" to r(1143, 1250),
+            "m_to_yd" to r(1250, 1143),
+            "mi_to_km" to r(25146, 15625),
+            "km_to_mi" to r(15625, 25146),
+            "nmi_to_m" to r(1852),
+            "m_to_nmi" to r(1, 1852),
+            "acre_to_m2" to q("4046.8564224"),
+            "m2_to_acre" to q("1/4046.8564224"),
+            "us_gal_to_l" to q("3.785411784"),
+            "l_to_us_gal" to q("1/3.785411784"),
+            "uk_gal_to_l" to r(454609, 100000),
+            "l_to_uk_gal" to r(100000, 454609),
+            "pc_to_km" to q("3.0856775814913673E13"),
+            "km_to_pc" to q("1/3.0856775814913673E13"),
+            "kmh_to_ms" to r(5, 18),
+            "ms_to_kmh" to r(18, 5),
+            "oz_to_g" to q("28.349523125"),
+            "g_to_oz" to q("1/28.349523125"),
+            "lb_to_kg" to q("0.45359237"),
+            "kg_to_lb" to q("1/0.45359237"),
+            "atm_to_pa" to r(101325),
+            "pa_to_atm" to r(1, 101325),
+            "mmhg_to_pa" to q("133.3224"),
+            "pa_to_mmhg" to q("1/133.3224"),
+            "hp_to_kw" to q("0.74569987158227022"),
+            "kw_to_hp" to q("1/0.74569987158227022"),
+            "kgf_cm2_to_pa" to r(196133, 2),
+            "pa_to_kgf_cm2" to r(2, 196133),
+            "kgf_m_to_j" to r(196133, 20000),
+            "j_to_kgf_m" to r(20000, 196133),
+            "psi_to_kpa" to r(6894757, 1000000),
+            "kpa_to_psi" to r(1000000, 6894757),
+            "j_to_cal" to r(125, 523),
+            "cal_to_j" to r(523, 125),
         )
 
-        /** Terms evaluated for the two temperature rows (metric_expected.txt lines 37-38). */
+        /** Representative values evaluated for both temperature conversions. */
         val TEMP_TERMS: List<Rational> = listOf(r(1), r(0), r(32), r(100), r(-40))
 
-        /** °F►°C = ({term}-32)/1.8 at [TEMP_TERMS]. */
+        /** °F►°C = ({value}-32)/1.8 at [TEMP_TERMS]. */
         val EXPECTED_F_TO_C: List<Rational> = listOf(
             r(-155, 9), r(-160, 9), r(0), r(340, 9), r(-40),
         )
 
-        /** °C►°F = {term}*1.8+32 at [TEMP_TERMS]. */
+        /** °C►°F = {value}*1.8+32 at [TEMP_TERMS]. */
         val EXPECTED_C_TO_F: List<Rational> = listOf(
             r(169, 5), r(32), r(448, 5), r(212), r(-40),
         )

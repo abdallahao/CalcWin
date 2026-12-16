@@ -16,7 +16,7 @@ class EngineTimeoutErrorTest {
         assertNotNull(report)
         report!!
         assertTrue(report.smokePassed)
-        assertTrue(report.definitionsTotal >= 88, "expected at least 88 custom definitions, got ${report.definitionsTotal}")
+        assertTrue(report.definitionsTotal >= 30, "expected CalcWin helper definitions, got ${report.definitionsTotal}")
         assertEquals(0, report.definitionsFailed, "failed definitions: ${report.failedDefinitionPreviews}")
         assertTrue(engine.initialized)
         assertEquals(report, engine.initialize(), "initialize() must be idempotent")

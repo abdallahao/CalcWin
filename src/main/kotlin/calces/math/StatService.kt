@@ -7,7 +7,7 @@ import kotlin.math.exp
 import kotlin.math.ln
 import kotlin.math.sqrt
 
-/** STAT mode presets (1-Var, 2-Var and regression families from the app). */
+/** STAT mode presets (1-Var, 2-Var and regression families). */
 enum class StatMode(val label: String) {
     ONE_VAR("1-Var"),
     TWO_VAR("2-Var"),
@@ -55,15 +55,8 @@ data class StatOutcome(
  * STAT mode computations.
  *
  * Rows are validated and expanded by frequency, then injected into Symja as
- * `$data = {{x, y}, …}`. The app's definitions from `symja_custom_definitions.txt`
- * provide count, sums, mean, min/max, median and quartiles (`NumberOfItems`,
- * `SumX`, `MeanX`, `MinX`, `MaxX`, `StatMedian`, `FirstQuartile`,
- * `ThirdQuartile`, plus the Y variants), evaluated with `N[...]` for calculator
- * decimals. Standard deviation/variance and all regressions are computed natively
- * here with the same formulas as the Symja definitions: Symja 3.2.0's
- * `StandardDeviation`/`Total` and `CalcLogarithmicRegression` hit iteration limits on decimal data
- * (the regression definitions remain in symja_stats_definitions.txt and work
- * for integer data).
+ * `$data = {{x, y}, …}` for access in Symja expressions. All summary statistics,
+ * standard deviation/variance and regressions are calculated natively here.
  */
 class StatService(private val engine: SymjaEngine) {
 
@@ -82,9 +75,8 @@ class StatService(private val engine: SymjaEngine) {
         } catch (t: Throwable) {
             StatOutcome(false, error = t.message ?: "Statistics computation failed")
         } finally {
-            // $data/N-stat definitions can leave Symja's numeric state such that later
-            // decimal evaluations (e.g. N[Sqrt[2]]) hit the iteration limit; start clean.
-            // Re-inject the expanded data into the fresh session so `$data` stays available.
+            // Start clean after evaluating a batch of user-provided data expressions,
+            // then retain `$data` in the fresh session for calculator expressions.
             val literal = lastInjectedLiteral
             runCatching { engine.resetSession() }
             if (literal != null) {
@@ -135,38 +127,28 @@ class StatService(private val engine: SymjaEngine) {
         val ys = expandedValues.map { it.second }
         val n = xs.size
 
-        // Count/sums/mean/min/max/median/quartiles come from the app definitions using $data;
-        // if a definition query fails, fall back to the equivalent native value.
-        fun defNum(command: String, fallback: Double): Double {
-            val raw = engine.evaluateRaw("N[$command]", timeout)
-            if (raw.ok && raw.expr != null) {
-                runCatching { raw.expr.evalDouble() }.getOrNull()?.let { if (!it.isNaN()) return it }
-            }
-            return fallback
-        }
-
         val items = ArrayList<StatItem>()
-        val meanX = defNum("MeanX", xs.average())
-        items += labeled("n", defNum("NumberOfItems", n.toDouble()))
-        items += labeled("Σx", defNum("SumX", xs.sum()))
-        items += labeled("Σx²", defNum("SumX2", xs.sumOf { it * it }))
+        val meanX = xs.average()
+        items += labeled("n", n.toDouble())
+        items += labeled("Σx", xs.sum())
+        items += labeled("Σx²", xs.sumOf { it * it })
         items += labeled("Mean x̄", meanX)
         items += stdItems(xs, meanX, "x")
-        items += labeled("Min x", defNum("MinX", xs.min()))
-        items += labeled("Max x", defNum("MaxX", xs.max()))
-        items += labeled("Median", defNum("StatMedian", median(xs)))
-        items += labeled("Q1", defNum("FirstQuartile", quartile(xs, first = true)))
-        items += labeled("Q3", defNum("ThirdQuartile", quartile(xs, first = false)))
+        items += labeled("Min x", xs.min())
+        items += labeled("Max x", xs.max())
+        items += labeled("Median", median(xs))
+        items += labeled("Q1", quartile(xs, first = true))
+        items += labeled("Q3", quartile(xs, first = false))
 
         if (mode.twoVariable) {
-            val meanY = defNum("MeanY", ys.average())
-            items += labeled("Σy", defNum("SumY", ys.sum()))
-            items += labeled("Σy²", defNum("SumY2", ys.sumOf { it * it }))
-            items += labeled("Σxy", defNum("SumXY", xs.indices.sumOf { xs[it] * ys[it] }))
+            val meanY = ys.average()
+            items += labeled("Σy", ys.sum())
+            items += labeled("Σy²", ys.sumOf { it * it })
+            items += labeled("Σxy", xs.indices.sumOf { xs[it] * ys[it] })
             items += labeled("Mean ȳ", meanY)
             items += stdItems(ys, meanY, "y")
-            items += labeled("Min y", defNum("MinY", ys.min()))
-            items += labeled("Max y", defNum("MaxY", ys.max()))
+            items += labeled("Min y", ys.min())
+            items += labeled("Max y", ys.max())
         }
 
         var regression: RegressionInfo? = null
@@ -208,7 +190,7 @@ class StatService(private val engine: SymjaEngine) {
         return if (n % 2 == 1) s[n / 2] else (s[n / 2 - 1] + s[n / 2]) / 2.0
     }
 
-    /** Matches FirstQuartile/ThirdQuartile in symja_custom_definitions.txt (median of halves). */
+    /** Quartiles use the median-of-halves convention. */
     private fun quartile(values: List<Double>, first: Boolean): Double {
         val s = values.sorted()
         val n = s.size

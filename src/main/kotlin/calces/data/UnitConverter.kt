@@ -155,31 +155,21 @@ data class Rational(
 }
 
 /**
- * One metric conversion row from `metric_conversion.json`.
+ * One conversion row from `metric_conversion.json`.
  *
- * `symbol` is `"<from>►<to>"`; a row is a formula when `factor` contains the
- * `{term}` placeholder (the two temperature conversions).
+ * A row is a formula when `factorExpr` contains the `{value}` placeholder.
  */
 @Serializable
 data class MetricConversionEntry(
-    val order: String = "",
-    val symbol: String = "",
-    val desc: String = "",
-    val factor: String = "",
-    val category: String = "",
-    val code: String = "",
+    val id: String,
+    val group: String,
+    val fromUnit: String,
+    val toUnit: String,
+    val label: String,
+    val factorExpr: String,
 ) {
-    /** Unit on the left-hand side of `►`, trimmed. */
-    val fromSymbol: String get() = symbol.substringBefore("►").trim()
-
-    /** Unit on the right-hand side of `►`, trimmed. */
-    val toSymbol: String get() = symbol.substringAfter("►", "").trim()
-
-    /** Category shown to users; blank categories fall back to `"Other"`. */
-    val displayCategory: String get() = category.ifBlank { "Other" }
-
-    /** True for affine formulas such as `({term}-32)/1.8` rather than plain factors. */
-    val isFormula: Boolean get() = factor.contains("{term}")
+    /** True for affine formulas such as `({value}-32)/1.8`. */
+    val isFormula: Boolean get() = factorExpr.contains("{value}")
 }
 
 /**
@@ -191,7 +181,7 @@ data class MetricConversionEntry(
  * expr    := term (('+' | '-') term)*
  * term    := unary (('*' | '/') unary)*
  * unary   := ('+' | '-') unary | primary
- * primary := NUMBER | '{term}' | '(' expr ')'
+ * primary := NUMBER | '{value}' | '(' expr ')'
  * NUMBER  := digits[.digits][e[+-]digits] | .digits[...]
  * ```
  *
@@ -201,17 +191,17 @@ data class MetricConversionEntry(
  */
 object FactorEvaluator {
     /**
-     * Evaluates [expression], substituting [term] for every `{term}` occurrence.
-     * A plain factor such as `"2.54"` or `"0.74569987158227022"` ignores [term].
+     * Evaluates [expression], substituting [value] for every `{value}` occurrence.
+     * A plain factor such as `"2.54"` or `"0.74569987158227022"` ignores [value].
      */
-    fun evaluate(expression: String, term: Rational = Rational.ONE): Rational =
-        ExpressionParser(expression, term).parse()
+    fun evaluate(expression: String, value: Rational = Rational.ONE): Rational =
+        ExpressionParser(expression, value).parse()
 
     private val NUMBER = Regex("""(?:\d+(?:\.\d*)?|\.\d+)(?:[eE][+-]?\d+)?""")
 
     private class ExpressionParser(
         private val source: String,
-        private val term: Rational,
+        private val value: Rational,
     ) {
         private var pos: Int = 0
 
@@ -289,11 +279,11 @@ object FactorEvaluator {
                     value
                 }
                 c == '{' -> {
-                    if (source.startsWith("{term}", pos)) {
-                        pos += "{term}".length
-                        term
+                    if (source.startsWith("{value}", pos)) {
+                        pos += "{value}".length
+                        value
                     } else {
-                        fail("malformed placeholder; expected '{term}'")
+                        fail("malformed placeholder; expected '{value}'")
                     }
                 }
                 c.isDigit() || c == '.' -> parseNumber()
@@ -343,78 +333,85 @@ data class UnitConversionResult(
  * Read-only unit-conversion catalog with exact rational conversion.
  *
  * [convert] treats a row as a function of its input (its factor expression with
- * `{term}` bound to the input). Linear rows multiply by the constant factor
- * (`value * factor`), while the two temperature rows evaluate
- * `({term}-32)/1.8` and `{term}*1.8+32` directly. All 40 rows of the bundled
+ * `{value}` bound to the input). Linear rows multiply by the constant factor
+ * (`value * factorExpr`), while the temperature rows evaluate
+ * `({value}-32)/1.8` and `{value}*1.8+32` directly. All 40 rows of the bundled
  * `metric_conversion.json` evaluate to exact fractions (no floating point).
  */
 class UnitConverter(entries: List<MetricConversionEntry>) {
     private val entries: List<MetricConversionEntry> = entries.toList()
 
+    init {
+        require(this.entries.map { it.id }.distinct().size == this.entries.size) {
+            "Conversion ids must be unique"
+        }
+        require(this.entries.all {
+            it.id.isNotBlank() && it.group.isNotBlank() && it.fromUnit.isNotBlank() &&
+                it.toUnit.isNotBlank() && it.label.isNotBlank() && it.factorExpr.isNotBlank()
+        }) {
+            "Conversion entries must define an id, group, units, label and factor expression"
+        }
+    }
+
     /** All entries in JSON order. */
     fun all(): List<MetricConversionEntry> = entries
 
     /**
-     * Distinct display categories in first-appearance order, with `"Other"`
-     * always present and placed last (matching the bundled catalog's expected
-     * order: English Metric, Speed and length, Pressure, Power and energy,
-     * Temperature, Other).
+     * Distinct conversion groups in first-appearance order.
      */
     fun categories(): List<String> {
         val ordered = LinkedHashSet<String>()
-        for (entry in entries) ordered += entry.displayCategory
-        ordered.remove("Other")
-        ordered += "Other"
+        for (entry in entries) ordered += entry.group
         return ordered.toList()
     }
 
     /**
-     * Case-insensitive search over `symbol`, `desc`, `category`/`displayCategory`,
-     * `order` and `code`, preserving catalog order.
+     * Case-insensitive search over identity, group, units, label and expression,
+     * preserving catalog order.
      *
-     * [category] is an exact [MetricConversionEntry.displayCategory] filter;
-     * `null`, blank or `"All"` (any case) means no category filter. The query is
-     * trimmed; a blank query matches every entry in the selected category.
+     * [group] is an exact [MetricConversionEntry.group] filter;
+     * `null`, blank or `"All"` (any case) means no group filter. The query is
+     * trimmed; a blank query matches every entry in the selected group.
      */
-    fun search(query: String = "", category: String? = null): List<MetricConversionEntry> {
+    fun search(query: String = "", group: String? = null): List<MetricConversionEntry> {
         val q = query.trim()
-        val cat = category?.trim().orEmpty()
-        val filterByCategory = cat.isNotEmpty() && !cat.equals("All", ignoreCase = true)
+        val groupFilter = group?.trim().orEmpty()
+        val filterByGroup = groupFilter.isNotEmpty() && !groupFilter.equals("All", ignoreCase = true)
         return entries.filter { entry ->
-            (!filterByCategory || entry.displayCategory == cat) &&
+            (!filterByGroup || entry.group == groupFilter) &&
                 (q.isEmpty() || entry.matches(q))
         }
     }
 
     private fun MetricConversionEntry.matches(query: String): Boolean =
-        symbol.contains(query, ignoreCase = true) ||
-            desc.contains(query, ignoreCase = true) ||
-            category.contains(query, ignoreCase = true) ||
-            displayCategory.contains(query, ignoreCase = true) ||
-            order.contains(query, ignoreCase = true) ||
-            code.contains(query, ignoreCase = true)
+        id.contains(query, ignoreCase = true) ||
+            group.contains(query, ignoreCase = true) ||
+            fromUnit.contains(query, ignoreCase = true) ||
+            toUnit.contains(query, ignoreCase = true) ||
+            label.contains(query, ignoreCase = true) ||
+            factorExpr.contains(query, ignoreCase = true)
 
     /**
      * Constant factor of [entry]: the factor expression evaluated with
-     * `{term}` = 1. For the temperature rows this is therefore the formula's
+     * `{value}` = 1. For the temperature rows this is therefore the formula's
      * value at 1 (`-155/9` for °F→°C, `169/5` for °C→°F), not a scale factor.
      */
     fun factor(entry: MetricConversionEntry): Rational =
-        FactorEvaluator.evaluate(entry.factor, Rational.ONE)
+        FactorEvaluator.evaluate(entry.factorExpr, Rational.ONE)
 
     /**
      * Converts [value] exactly.
      *
-     * Formula rows (factor contains `{term}`, i.e. the two temperature rows)
-     * evaluate the factor expression with `{term}` = [value]. Plain linear rows
+     * Formula rows evaluate the factor expression with `{value}` = [value].
+     * Plain linear rows
      * return `value * factor`, so `convert(entry, Rational.ONE)` equals
      * [factor] for every row and `convert(entry, value)` is linear in `value`.
      */
     fun convert(entry: MetricConversionEntry, value: Rational): Rational =
         if (entry.isFormula) {
-            FactorEvaluator.evaluate(entry.factor, value)
+            FactorEvaluator.evaluate(entry.factorExpr, value)
         } else {
-            value * FactorEvaluator.evaluate(entry.factor, Rational.ONE)
+            value * FactorEvaluator.evaluate(entry.factorExpr, Rational.ONE)
         }
 
     /** Convenience overload: converts an integer value exactly. */
@@ -463,7 +460,7 @@ class UnitConverter(entries: List<MetricConversionEntry>) {
         private const val RESOURCE = "/metric_conversion.json"
         private val json = Json { ignoreUnknownKeys = true }
 
-        /** Loads the bundled `/metric_conversion.json` (40 entries in JSON order). */
+        /** Loads the bundled `/metric_conversion.json`. */
         fun loadDefault(): UnitConverter {
             val stream = UnitConverter::class.java.getResourceAsStream(RESOURCE)
                 ?: throw IllegalStateException("Missing classpath resource $RESOURCE")
@@ -472,8 +469,8 @@ class UnitConverter(entries: List<MetricConversionEntry>) {
         }
 
         /**
-         * Parses `{"data":[...]}` JSON. Unknown keys are ignored; omitted entry
-         * fields take their defaults. Malformed JSON throws
+         * Parses `{"data":[...]}` JSON. Unknown keys are ignored; required entry
+         * fields have no defaults. Malformed JSON throws
          * [IllegalArgumentException] (kotlinx [kotlinx.serialization.SerializationException]
          * is a subclass) as does a missing `data` field.
          */

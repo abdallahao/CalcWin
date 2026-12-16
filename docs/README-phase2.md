@@ -2,7 +2,7 @@
 
 CalcWin is an independent open-source Kotlin + Compose Desktop scientific and CAS calculator for Windows, powered by **Symja (LGPL-3.0)** and **JLaTeXMath (GPLv2+CPE)**. This document describes the scientific modes, Expression Details, unit converter, constants, user functions, and UI.
 
-**Phase 2 scope:** no graphing or programming/scripting editor (those are documented in the root README). The app makes **no network calls**.
+**Phase 2 scope:** no graphing or programming/scripting editor (those are documented in the root README). CalcWin makes **no network calls**.
 
 ![CalcWin Phase 2 main window](docs/screenshot-main.png)
 
@@ -22,13 +22,13 @@ CalcWin is an independent open-source Kotlin + Compose Desktop scientific and CA
 ```powershell
 $env:JAVA_HOME = "C:\path\to\jdk-21"
 .\gradlew.bat test                 # JUnit 5 suite (22 suites, 194 tests)
-.\gradlew.bat compileKotlin        # compile the app
+.\gradlew.bat compileKotlin        # compile CalcWin
 .\gradlew.bat headlessCheck        # 152-check windowless runtime verification
 .\gradlew.bat run                  # launch the Compose Desktop window
-.\gradlew.bat createDistributable  # app image -> build/compose/binaries/main/app/CalcWin
+.\gradlew.bat createDistributable  # CalcWin image -> build/compose/binaries/main/app/CalcWin
 ```
 
-`packageMsi` / `packageExe` additionally need the WiX Toolset. `createDistributable` produces the runnable app image without WiX.
+`packageMsi` / `packageExe` additionally need the WiX Toolset. `createDistributable` produces the runnable CalcWin image without WiX.
 
 ---
 
@@ -88,8 +88,7 @@ Dedicated palette (`i`, `∠`, `re`, `im`, `conj`, `arg`) on top of the normal k
 
 - Data grid: `x`, `y` (for 2-var/regressions), optional `freq`; blank rows ignored; frequencies expand rows (max 5000 expanded points); data may be decimals or expressions.
 - Presets: **1-Var**, **2-Var**, **Linear**, **Quadratic**, **Logarithmic**, **Exponential** (`y = A·B^x`), **AB Exponential** (`y = A·e^(Bx)`), **Power** (`y = A·x^B`), **Inverse** (`y = A + B/x`).
-- `$data` is injected into Symja as expanded `{{x, y}, …}` rows; the app definitions (`NumberOfItems`, `SumX/SumX2`, `MeanX`, `MinX`, `MaxX`, `StatMedian`, `FirstQuartile`, `ThirdQuartile` and Y variants) are evaluated for count/sums/mean/min/max/median/quartiles.
-- **Standard deviation/variance and all regressions are computed natively** with the same formulas as the app definitions. Rationale: Symja 3.2.0's `StandardDeviation`/`Total` over real values and `CalcLogarithmicRegression` hit `IterationLimitExceeded` (and could poison the session); the named regression definitions remain in `symja_stats_definitions.txt` and work for integer data. See "Issues" below.
+- `$data` is injected into Symja as expanded `{{x, y}, …}` rows for use in expressions. Kotlin computes all summary statistics, standard deviation/variance and regression fits directly; no statistics helper definitions are required.
 - Outputs: population/sample σ and σ² for x (and y in 2-var), n, sums, mean, min/max, median, Q1/Q3; regression coefficients (Slope/Intercept or a/b/c or A/B), correlation `r` (where defined), `r²`, and the equation (`1 + 2*x`, `3 + 2*x + x^2`, `2 + 3*ln(x)`, `2*3^x`, `2*e^(0.5*x)`, `2*x^2`, `1 + 2/x`).
 - Domain checks: linear ≥2 points; quadratic ≥3; log/power need `x > 0`; exponential/AB exponential need `y > 0`; inverse needs `x ≠ 0`.
 
@@ -114,9 +113,9 @@ Dedicated palette (`i`, `∠`, `re`, `im`, `conj`, `arg`) on top of the normal k
 
 ### Unit Converter (Units tool)
 
-- Loads all **40** entries of `metric_conversion.json` (categories: English Metric conversion, Speed and length conversion, Pressure conversion, Power and energy conversion, Temperature conversion, Other).
-- Category filter + search over symbol/description/category/order/code (substring; `"gallon"` finds the four US/UK forward/reverse rows).
-- **Exact rational evaluation** via `FactorEvaluator`: integers, decimals, scientific notation, fractions, `+ - * /`, parentheses and `{term}` temperature formulas (`({term}-32)/1.8`, `{term}*1.8+32`). Examples: 1 in → `127/50` cm; 1 km/h → `5/18` m/s; 1 kgf/cm² → `196133/2` Pa; 32 °F → `0` °C; 100 °C → `212` °F; −40 maps to −40 both ways.
+- Loads all **40** entries of `metric_conversion.json`, grouped as Length, Area, Volume, Mass, Speed, Pressure, Energy and Temperature.
+- Group filter + case-insensitive search over the stable ID, group, units, label and factor expression (`"gallon"` finds the four US/UK forward/reverse rows).
+- **Exact rational evaluation** via `FactorEvaluator`: integers, decimals, scientific notation, fractions, `+ - * /`, parentheses and `{value}` temperature formulas (`({value}-32)/1.8`, `{value}*1.8+32`). Examples: 1 in → `127/50` cm; 1 km/h → `5/18` m/s; 1 kgf/cm² → `196133/2` Pa; 32 °F → `0` °C; 100 °C → `212` °F; −40 maps to −40 both ways.
 - Value input (number/fraction/decimal), exact fraction result + 10-decimal approximation, **Insert into expression** (exact rational, or decimal button).
 - Every one of the 40 factors is covered by `UnitConverterTest` against an embedded exact-rational table.
 
@@ -198,8 +197,7 @@ Keypad: 8 rows × 6 columns; SHIFT (amber) and ALPHA (cyan) secondary legends ar
 └─ src/
    ├─ main/
    │  ├─ resources/
-   │  │  ├─ symja_custom_definitions.txt              calculator and statistics definitions
-   │  │  ├─ symja_stats_definitions.txt               statistical regression helpers
+   │  │  ├─ calcwin_definitions.wl                    angle, permutation and matrix helpers
    │  │  ├─ metric_conversion.json                    (40 unit conversions)
    │  │  └─ scientific_constants.json                 (40 constants)
    │  └─ kotlin/calces/
@@ -218,7 +216,7 @@ Keypad: 8 rows × 6 columns; SHIFT (amber) and ALPHA (cyan) secondary legends ar
    │     │  ├─ AstJson.kt / Parser.kt / Keymap.kt
    │     ├─ platform/
    │     │  ├─ AppPaths.kt / LatexRenderer.kt
-   │     │  └─ HeadlessCheck.kt                       152-check windowless verification
+   │     │  └─ HeadlessCheck.kt                       windowless verification
    │     ├─ data/
    │     │  ├─ Database.kt                            schema migrations 1 & 2
    │     │  ├─ Settings.kt / SettingsRepository.kt
@@ -243,7 +241,7 @@ Keypad: 8 rows × 6 columns; SHIFT (amber) and ALPHA (cyan) secondary legends ar
 
 `LatexRenderer` paints JLaTeXMath formulas into an offscreen `BufferedImage` on `Dispatchers.Default`, encodes PNG, decodes with Skia and exposes a Compose `ImageBitmap`; LRU cache (128 entries) keyed by `(latex, fontPx, color, density)`; failures and `ParseException` fall back to plain text. New Phase 2 LaTeX (integrals, sums, products, limits, derivatives, `\det`, matrices, `\mathtt` base strings, `\angle`, rules/equations) is covered by JLaTeXMath acceptance tests and by HeadlessCheck.
 
-**Headless note:** tests, `gradlew headlessCheck` and `--headless-check` set `java.awt.headless=true` before AWT initializes. The interactive Compose window needs AWT's window layer, so the GUI process does not force global headless; LaTeX rendering remains offscreen. `HeadlessCheck` now verifies **152 checks** across Phase 1 and Phase 2: settings, SQLite/migrations, 125 definitions, all output formats, timeout/cancellation/recovery, equations, solve, `d/dx`, `integrate`, `sum`, `product`, `limit`, `nthroot`, `log`, polar, `re/im/arg`, BASE-N bases/widths/bitwise/literals, variable_store round-trip, all matrix/vector operations, STAT $data/1-Var/2-Var/regressions/frequency, TABLE rows/CSV/angle mode, Details sections for every preset, all 40 unit factors (spot + exact), 40 constants/clean units/symbol evaluation, user-function seed/validate/save/update/delete/protected builtin, and JLaTeXMath rendering of the Phase 2 formula surface, result LaTeX and all Details LaTeX.
+**Headless note:** tests, `gradlew headlessCheck` and `--headless-check` set `java.awt.headless=true` before AWT initializes. The interactive Compose window needs AWT's window layer, so the GUI process does not force global headless; LaTeX rendering remains offscreen. `HeadlessCheck` verifies the Phase 2 surfaces alongside the complete application runtime, including CalcWin's mathematical helper definitions, all 40 unit factors, all 40 constants, statistics, Details, and JLaTeXMath rendering.
 
 ---
 
@@ -305,20 +303,20 @@ Environment: Windows 10 x86-64, JDK 21 (`Amazon Corretto 21.0.13.1.2`), Gradle 8
 |---|---|---|
 | Compile | `.\gradlew.bat compileKotlin` | **BUILD SUCCESSFUL**; warnings only (Compose deprecations, unused `runCatching` results, deprecated Symja `evalDouble`). |
 | Tests | `.\gradlew.bat test` | **22 suites, 194 tests, 0 failures, 0 errors, 0 skipped** (35.3 s suite time; ~1 min wall incl. compile). |
-| Headless runtime | `.\gradlew.bat headlessCheck` | **HEADLESS_CHECK_OK (152 checks)**, 125 definitions/0 failed, 152/152 PASS; no runtime errors. |
+| Headless runtime | `.\gradlew.bat headlessCheck` | Historical Phase 2 result: **152 checks passed**; current full runtime verification is reported in the root README. |
 | Packaging | `.\gradlew.bat createDistributable` | **BUILD SUCCESSFUL**; image `build/compose/binaries/main/app/CalcWin` (173.9 MB, 275 files). |
-| Packaged runtime | `CalcWin.exe --headless-check` | **Exit code 0**, 152/152 PASS; 125 definitions/0 failed (cold init 2.6 s in this run); only Symja/JAS INFO logs on stderr. |
+| Packaged runtime | `CalcWin.exe --headless-check` | Historical Phase 2 packaged check: **152 checks passed**. |
 | GUI main window | `CalcWin.exe` (packaged) | Window opens at 1360×800 dp (1700×1000 physical @ 125 %, DPI 120) on a 1920×1080 screen; **all 8 keypad rows**, both legend colors, mode/tools bar, display card and history panel visible in an offscreen capture (`docs/screenshot-main.png`); no exceptions on stderr. |
 | GUI Details overlay | `F9` in running app | Modal opens centered and fits the window (final 1120×700 dp); empty input shows the "Enter an expression first" error state; **Esc closes it** and restores the main view (verified in the running app). |
 | GUI keypad/template/eval flow | clicks in running app | Mouse clicks on the template/keypad buttons followed by EXE entered and evaluated expressions; the history panel recorded them (e.g. `integrate(5,x)` → `5*x`, definite `integrate(5,x,6,10)` → `20`, `integrate(x^2+2,x,6,10)` → `269.3333333333333`), confirming keypad, templates, evaluation, DB history and the history panel end-to-end. |
-| GUI DB migration | running app + SQLite inspection | `%APPDATA%\CalcWin\calces.db`: tables `history, schema_migrations, user_functions, variable_store`; migrations `[1, 2]`; `Hypot` seeded (`["x","y"]`, `Sqrt(x^2 + y^2)`); controller logs "125 definitions, 0 failed, 1 user functions". |
+| GUI DB migration | running CalcWin + SQLite inspection | `%APPDATA%\CalcWin\calces.db`: tables `history, schema_migrations, user_functions, variable_store`; migrations `[1, 2]`; `Hypot` seeded (`["x","y"]`, `Sqrt(x^2 + y^2)`). |
 | GUI interaction limits | — | Mouse automation on mode chips and the Units/Constants/Functions/STAT/TABLE/MATRIX/BASE-N panels was not reliably reproducible in the capture session, and expression text could not be pasted via synthetic keys. Those panels are verified by unit/headless suites and shared composables; the main window, Details open/close and keypad/template→EXE→history flow were verified in the running app. Composer-created test history/settings under `%APPDATA%\CalcWin` were deleted afterwards so the first user launch starts fresh. |
 
-Engine startup: 5–12 s cold in this environment (JVM + 125 definitions + smoke check, load-dependent); fresh sessions after timeout/cancellation/poisoning re-initialize in ~65–250 ms.
+Engine startup: 5–12 s cold in this environment (JVM + CalcWin's mathematical helpers + smoke check, load-dependent); fresh sessions after timeout/cancellation/poisoning re-initialize in ~65–250 ms.
 
 ### Issues encountered during Phase 2 (and resolutions)
 
-- **Symja 3.2.0 iteration-limit behavior on real-valued data**: `StandardDeviation`, `PopulationStdDevX` (custom `Sum[...]`), and `CalcLogarithmicRegression` on decimal data hit `Iteration limit exceeded (100000)`, and after such an abort later evaluations in the same worker could spuriously fail (`sqrt(2)` in decimal mode). Fixes: (a) engine now **drops and rebuilds the worker session** after iteration/recursion aborts (like timeouts), so one poisoned evaluation cannot break the session; (b) `PopulationStdDev`/`SampleStdDevX`/`SampleStdDevY` use equivalent vectorized `Total[Power[...]]` formulas (exact for integers/rationals, works for decimals); (c) `CalcLogarithmicRegression` rationalizes/normalizes `y` and uses postfix `N` to avoid the looping form; (d) STAT standard deviation/variance and all regression fits are computed natively in Kotlin with the same formulas as the definitions; `$data` is still injected and the definitions are used for n/sums/mean/min/max/median/quartiles. The named regression definitions remain available (linear/quadratic/exponential/power/inverse variants were also verified); (e) even successful statistics batches with long decimals could leave Symja's numeric state such that a later `N[Sqrt[2]]` looped, so `StatService.compute` resets the worker session at the end and re-injects `$data` into the fresh session (`Length[$data]` remains the expanded row count). Each STAT compute therefore costs one warm session re-init (~100–250 ms).
+- **Symja 3.2.0 iteration-limit behavior**: iteration/recursion failures invalidate and rebuild the worker session, preventing one failed evaluation from poisoning later calculations. STAT values and regressions are calculated natively in Kotlin; `$data` remains available to expressions and is re-injected after the STAT session reset.
 - **`Area(w, h)` cannot be a user function**: Symja protects the built-in `Area`; `SetDelayed` fails. Main now detects protected built-ins via `Attributes[...]` and reports a clear error; tests use `Rect(w, h)` for the multi-argument case. This is documented as a limitation.
 - **Singular matrix inverse** returned the unevaluated `Inverse[...]` as a success. The engine now detects an unevaluated `Inverse` whose determinant is zero and returns `Matrix is singular: inverse does not exist`; Details omits the inverse for singular matrices. Symbolic (non-zero/non-numeric) unevaluated inverses are unchanged.
 - **Polar precedence**: initially `2 ∠ pi/2` parsed as `(2 ∠ pi)/2`. `∠` now binds looser than `*`/`/` (`BP_POLAR = 15`) so `2 ∠ pi/2 = 2 ∠ (pi/2)` and `2*3 ∠ 30 = (2*3) ∠ 30`; `2 ∠ 30 + 1` remains `(2 ∠ 30) + 1`.
@@ -328,7 +326,7 @@ Engine startup: 5–12 s cold in this environment (JVM + 125 definitions + smoke
 - **Expression Details `Limit`**: Symja returns `DirectedInfinity(1)`; both printers now render it as `∞` (and `i∞`, `-∞`).
 - **Angle mode in calculus/Details**: trig is lowered through `SinDegree` in DEG, so `limit(sin(x)/x, x, 0)` is `pi/180` in DEG; tests pin both RAD (`1`, `cos(x)`, `-cos(x)`) and the DEG forms. This is mathematically consistent with the calculator's angle mode.
 - **Unknown user-function calls are lower-cased by Symja** when unevaluated (`Rect(3)` → `rect(3)`), while built-ins/registered definitions keep behaviour; not user-visible when the function is registered.
-- **Statistics `$data` and labels**: statistic labels intentionally keep the app's symbols (`Σx`, `σx`, `x̄`, `r²`); tests use those labels/prefixes.
+- **Statistics `$data` and labels**: statistic labels use calculator notation (`Σx`, `σx`, `x̄`, `r²`); tests use those labels/prefixes.
 - **Window/overlay sizing**: the initial 1380×1000 dp layout exceeded a 1080p screen at 125 % scaling; the window is now 1360×800 dp (physical 1700×1000) with a compact display card/keypad and overlays ≤1120×700 dp. Offscreen capture via a DPI-aware `PrintWindow` was required to validate the real physical size.
 - **Compose Desktop headless capture caveat**: the full window is only visible on the interactive desktop; `PrintWindow` on a DPI-unaware bitmap crops/mis-scales the content. Screenshots in `docs/` were captured DPI-aware.
 
@@ -337,23 +335,23 @@ Engine startup: 5–12 s cold in this environment (JVM + 125 definitions + smoke
 ## Known limitations & notes
 
 - **Phase 2 scope only**: no graphing, programming/scripting editor, or full 2D template canvas (these are documented in the root README); no help viewer or premium assets are bundled.
-- **STAT numeric methods**: standard deviation/variance and regression fits are native (same formulas as the app definitions); the `Ti*` definitions are kept for parity. `r` for quadratic is omitted (as in the app); `r²` is shown. `Exponential` is `A·B^x`; `AB Exponential` is `A·e^(Bx)`.
+- **STAT numeric methods**: summary statistics, standard deviation/variance and regression fits are computed in Kotlin. Quartiles use the median-of-halves convention; `r` for quadratic is omitted and `r²` is shown. `Exponential` is `A·B^x`; `AB Exponential` is `A·e^(Bx)`.
 - **`Area` and other Symja built-ins** (e.g. `Det`, `Norm`) cannot be redefined as user functions; the dialog reports a protected-name error. Up to 8 parameters; validation runs the definition plus one numeric test call; functions are not sandboxed (they run in the same Symja session).
-- **Matrix multiplication**: `*` is element-wise/threaded in Symja; use `dot(...)` for matrix-vector/matrix-matrix products. `eigenvectors` is numeric (`N[matrix]`); symmetric/simple diagonal matrices give exact eigenvalues. Nullity uses the app's `Nullity` helper.
+- **Matrix multiplication**: `*` is element-wise/threaded in Symja; use `dot(...)` for matrix-vector/matrix-matrix products. `eigenvectors` is numeric (`N[matrix]`); symmetric/simple diagonal matrices give exact eigenvalues. Nullity uses CalcWin's `Nullity` helper.
 - **BASE-N inputs** are ordinary decimal numbers or explicit `0b`/`0o`/`0x` literals; the selected base controls **result formatting** (plus masking by width), not literal parsing. The bit width applies at formatting time; intermediate bitwise results are not masked (`NAND` raw −9, masked 247 at 8 bits). Non-integer results fall back to normal formatting.
 - **TABLE** is capped at 200 rows; bounds are numeric/expression values evaluated in DECIMAL; results respect FRAC/DEC and angle mode; CSV exports plain-text values.
-- **STAT** expansion is capped at 5000 rows; blank rows are ignored; frequency must be a whole number 1–10000; 2-Var median/quartiles are x-only (matching the app definitions); domain errors are reported before computing.
+- **STAT** expansion is capped at 5000 rows; blank rows are ignored; frequency must be a whole number 1–10000; 2-Var median/quartiles are calculated for x only; domain errors are reported before computing.
 - **Details** skips individual commands that fail or time out; e.g. `Limit[Sin[x], x → ∞]` shows `Indeterminate`, and periodic Solve results appear as `ConditionalExpression`. Calculations respect the active angle mode.
 - **`e`/`i`** remain constants; Alpha exposes the other 24 letters. Alpha/Shift legends are shown even in Shift/Alpha layers (the main label follows the active layer).
-- **Implicit multiplication** binds with explicit multiplication (left-assoc); app toggles for implicit multiplication/rationalization are not surfaced.
+- **Implicit multiplication** binds with explicit multiplication (left-assoc); CalcWin does not expose implicit-multiplication or rationalization toggles.
 - **Percent** uses standard arithmetic semantics (`50% = 1/2`, `1+50% = 3/2`), not RPN-style percent.
-- **Decimal mode** uses Symja machine `N[...]` and formats ~16 significant digits; it is not the app's 30-digit mode. FRAC mode converts decimal literals to exact rationals.
-- **Units** are exact rational conversions only (no unit-aware arithmetic or dimensional analysis); the converter inserts a numeric result (fraction or decimal), not a unit expression. Temperature entries evaluate their `{term}` formulas.
+- **Decimal mode** uses Symja machine `N[...]` and formats ~16 significant digits; it is not arbitrary precision. FRAC mode converts decimal literals to exact rationals.
+- **Units** are exact rational conversions only (no unit-aware arithmetic or dimensional analysis); the converter inserts a numeric result (fraction or decimal), not a unit expression. Temperature entries evaluate their `{value}` formulas.
 - **Constants** evaluate through safe ASCII symbols (`mp`, `c_0`, …), not the original Unicode symbols; they are substituted with numeric values during evaluation, so expressions show numeric results. Six of the 40 symbols are all-lowercase multi-letter names (`mp`, `mn`, `me`, `atm`, etc.) — those are only recognized as constants through the known-symbol list (typing `mp` in normal expressions resolves to the proton mass, not `m*p`).
 - **UI**: default window 1360×800 dp; designed for ≥1920×1080 at 100–125 % scaling (not visually verified at 1366×768). Overlays are fixed-size modal panels. History is an inline side panel (not a drawer). Mouse-click automation for non-Details overlays/modes was not verified in this environment; all data/logic paths are covered by tests/headless.
 - **App image** is 173.9 MB: Symja's dependency tree, Compose/Skiko (`skiko-awt-runtime-all`), SQLite native and a jlink runtime (`java.desktop`, `java.logging`, `java.prefs`, `java.sql`, `java.naming`, `java.xml`, `java.management`, `jdk.unsupported`).
 - **Logging**: Symja/JAS emit occasional INFO lines on stderr in headless mode (`GroebnerBaseRational`, engine init); the GUI logs engine/controller info. No errors were observed. `gradle test` prints a benign SLF4J notice only if a test triggers engine init logging.
-- **Custom definitions and data sources**: calculator definitions and regression helpers are maintained with the application source. Unit factors follow NIST SI guidance and scientific constants use the NIST 2022 CODATA recommended values; see `THIRD_PARTY_NOTICES.md`.
+- **Custom definitions and data sources**: CalcWin's `calcwin_definitions.wl` contains the mathematical helpers used by the calculator. Unit factors follow NIST SI guidance and scientific constants use the NIST 2022 CODATA recommended values; see `THIRD_PARTY_NOTICES.md`.
 - **JLaTeXMath** is GPLv2 with Classpath Exception; legal review recommended before distribution. **Symja** is LGPL-3.0.
 
 ---

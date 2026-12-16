@@ -11,11 +11,11 @@ enum class AngleMode(val label: String) {
 }
 
 /**
- * Maps canonical trig / inverse-trig / angle function names to the app's Symja
- * degree and gradian wrappers (see analysis/logic/symja_custom_definitions.txt).
+ * Maps canonical trig / inverse-trig / angle function names to CalcWin's Symja
+ * degree and gradian wrappers in `calcwin_definitions.wl`.
  *
  * In DEG/GRAD mode the lowered Symja expression calls e.g. `SinDegree[30]`
- * instead of `Sin[30]`; the custom definitions convert the argument and the
+ * instead of `Sin[30]`; the definitions convert the argument and the
  * result so that the rest of the pipeline never has to multiply by Pi/180.
  */
 object AngleFunctionMap {

@@ -25,6 +25,6 @@ Third-party components remain under their respective licenses. The release inclu
 
 - [`metric_conversion.json`](src/main/resources/metric_conversion.json) contains 40 bidirectional conversion entries. Factors use SI definitions and reference values from the [NIST Guide to the SI, Appendix B.8](https://www.nist.gov/pml/special-publication-811/nist-guide-si-appendix-b-conversion-factors/nist-guide-si-appendix-b8); exact defining relationships are represented as exact rational expressions where applicable.
 - [`scientific_constants.json`](src/main/resources/scientific_constants.json) contains 40 constants using values from the [NIST 2022 CODATA recommended values](https://physics.nist.gov/cuu/Constants/Table/allascii.txt), represented to their published precision.
-- [`symja_custom_definitions.txt`](src/main/resources/symja_custom_definitions.txt) and [`symja_stats_definitions.txt`](src/main/resources/symja_stats_definitions.txt) contain the calculator's mathematical helpers and statistical regression functions, maintained with the application source.
+- [`calcwin_definitions.wl`](src/main/resources/calcwin_definitions.wl) contains CalcWin's degree/gradian angle wrappers, permutation helper and matrix-nullity helper. Statistical summaries and regression fits are implemented in Kotlin.
 
 No third-party manuals, media, fonts, or theme files are bundled. Compose supplies the interface resources and JLaTeXMath supplies the math-rendering fonts.

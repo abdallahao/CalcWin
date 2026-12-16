@@ -548,7 +548,7 @@ fun StatPanel(
         }
         if (result == null && !state.statBusy && state.statError == null) {
             Text(
-                "Fill the grid and press Compute. Values are injected into the Symja engine as \$data.",
+                "Fill the grid and press Compute. Values remain available in Symja as \$data.",
                 style = MaterialTheme.typography.bodySmall,
                 color = colors.onSurfaceVariant,
             )

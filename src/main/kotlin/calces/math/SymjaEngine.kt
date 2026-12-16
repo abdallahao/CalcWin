@@ -30,8 +30,8 @@ class EngineInitException(message: String, cause: Throwable? = null) : Exception
  *  - all Symja work runs on one dedicated daemon thread (Symja EvalEngine is not
  *    thread-safe); callers may call [evaluate] concurrently and are serialized.
  *  - recursion limit 512, iteration limit 100000, default timeout 60 s.
- *  - the custom definitions resource (symja_custom_definitions.txt) is
- *    registered at startup; a smoke check verifies `SinDegree[30] == 1/2`.
+ *  - the CalcWin definitions resource is registered at startup; a smoke check
+ *    verifies `SinDegree[30] == 1/2`.
  *  - on timeout/cancellation the worker session is discarded and a fresh one
  *    is started for the next evaluation (Symja interrupt checks abort long
  *    loops; `Pause` also returns on interrupt).
@@ -588,7 +588,7 @@ class SymjaEngine(
                 engine.evaluate(statement)
             } catch (t: Throwable) {
                 failures += preview(statement)
-                log.warn("Custom Symja definition failed: {} -> {}", preview(statement), friendlyError(t))
+                log.warn("CalcWin Symja helper failed: {} -> {}", preview(statement), friendlyError(t))
             }
         }
 
@@ -601,7 +601,7 @@ class SymjaEngine(
             }
         }
 
-        // Smoke check required by the pre-build spec: SinDegree[30] == 1/2.
+        // Confirm that the degree wrapper is available and evaluates correctly.
         var smoke = smokeCheck(engine)
         if (!smoke) {
             // Re-register all definitions once (e.g. if a dependency was defined later) and re-check.
@@ -746,11 +746,8 @@ class SymjaEngine(
         const val ITERATION_LIMIT: Int = 100_000
         private const val INIT_TIMEOUT_MS: Long = 120_000L
 
-        /** Base definitions + statistical regression helpers (CalcLinearRegression/CalcQuadraticRegression/…). */
-        val DEFAULT_DEFINITION_RESOURCES: List<String> = listOf(
-            "/symja_custom_definitions.txt",
-            "/symja_stats_definitions.txt",
-        )
+        /** The single resource containing the mathematical helpers used by CalcWin. */
+        val DEFAULT_DEFINITION_RESOURCES: List<String> = listOf("/calcwin_definitions.wl")
 
         /** Splits the Mathematica-style definitions file at top-level semicolons. */
         fun splitStatements(text: String): List<String> {

@@ -28,8 +28,8 @@ Screenshots were taken from the **packaged** `CalcWin.exe` (built by `createDist
 
 ## Download (standalone Windows build)
 
-- **Release:** [CalcWin v1.0.0](https://github.com/abdallahao/CalcWin/releases/tag/v1.0.0) — download **`CalcWin-Windows-x64.zip`** (≈109 MB).
-- **Release SHA-256 (`CalcWin-Windows-x64.zip`):** `ca672a7bf808499208735083fc10de726c229f18e7cbf5435e86c7c709472f62`.
+- **Release:** [CalcWin v1.0.1](https://github.com/abdallahao/CalcWin/releases/tag/v1.0.1) — download **`CalcWin-Windows-x64.zip`** (≈109 MB).
+- **Release SHA-256 (`CalcWin-Windows-x64.zip`):** `b4baa0d3ed46e7a2abb68b2e1d7ff6b9c9fa88662194d36a202434be900c0af1`.
 - **Source repository:** [github.com/abdallahao/CalcWin](https://github.com/abdallahao/CalcWin) — GPL-3.0; build from source with the commands below.
 - Extract the ZIP, keep `CalcWin.exe`, `app/` and `runtime/` together, and run `CalcWin.exe` — Windows 10/11 x64, no installer and no separate JDK required, 100% offline. (The executable is unsigned, so SmartScreen may ask for **More info → Run anyway**.)
 - The ZIP contains `LICENSE`, `THIRD_PARTY_NOTICES.md` and `README.txt` (run/source/license notes) beside the `CalcWin/` folder. User data lives in `%APPDATA%\CalcWin`.
@@ -140,8 +140,8 @@ Scientific surfaces include COMPUTE/COMPLEX/MATRIX/VECTOR/STAT/BASE-N/TABLE mode
    │  ├─ ui/       CalcApp, CalculatorController, Modes, ModePanels, Dialogs, UiCommon,
    │  │            GraphView (GraphPanel), ScriptView (ScriptPanel), TwoDEditorView
    │  └─ platform/ HeadlessCheck, LatexRenderer support, AppPaths
-   ├─ main/resources/  symja_custom_definitions.txt, symja_stats_definitions.txt,
-   │                   metric_conversion.json, scientific_constants.json
+   ├─ main/resources/  calcwin_definitions.wl, metric_conversion.json,
+   │                   scientific_constants.json
    └─ test/kotlin/calces/tests/  34 files, 33 suites (see below)
 ```
 
@@ -158,7 +158,7 @@ Final inventory: **56 main Kotlin files (~20,500 lines), 34 test files (~11,000 
 
 JLaTeXMath 1.0.7 renders result/preview/Details/Script-result LaTeX offscreen to a `BufferedImage` → Compose `ImageBitmap`; graph/script/2D canvases use Compose drawing and Skia. Tests, `gradlew headlessCheck` and `CalcWin.exe --headless-check` set `java.awt.headless=true` before AWT initialises. Graph PNG export uses AWT `BufferedImage`/`Graphics2D` and works headless. The interactive Compose window needs AWT's window layer, so the GUI process does not force global headless; offscreen LaTeX rendering remains safe.
 
-`HeadlessCheck` now verifies **181 checks** across all phases: settings, SQLite tables and migrations `[1,2,3]`, 125 definitions, all output formats, timeout/cancellation/recovery, equations, solve, `d/dx`, `integrate`, `sum`, `product`, `limit`, `nthroot`, `log`, polar, `re/im/arg`, BASE-N bases/widths/bitwise/literals, `variable_store`, matrix/vector ops, STAT `$data`/1-Var/2-Var/regressions/frequency, TABLE/CSV, Details for every preset, all 40 unit factors, 40 constants, user-function seed/CRUD/protected builtin, JLaTeXMath formula surfaces, **graph** (Graph1–3 seeding, migration/schema, workspace create/save/load/rename/delete, `1/x` asymptote split, polar rose, parametric circle, implicit circle, line/histogram/boxplot geometry, root/extremum/intersection/inflection solvers, XML export/import round-trip + repository import, PNG 640×400 export), **scripting** (results + Print capture inside loops + suppressed assignments, Solve LaTeX, user-function visibility, iteration-limit error + recovery, recursion-limit error + recovery, 500 ms timeout + recovery, cancellation + recovery, highlighter token classes/palettes, `.wl` file helpers), and **2D editor** (empty-placeholder validation, fraction serialization/round-trip/evaluation, layout bounds/non-overlap/ordering, click focus + up/down navigation, inline matrix round-trip + `det = -2`, sqrt template, loadFromText for integral/sum/limit/nthroot/abs).
+`HeadlessCheck` now verifies **181 checks** across all phases: settings, SQLite tables and migrations `[1,2,3]`, 32 CalcWin mathematical helper definitions, all output formats, timeout/cancellation/recovery, equations, solve, `d/dx`, `integrate`, `sum`, `product`, `limit`, `nthroot`, `log`, polar, `re/im/arg`, BASE-N bases/widths/bitwise/literals, `variable_store`, matrix/vector ops, STAT `$data`/1-Var/2-Var/regressions/frequency, TABLE/CSV, Details for every preset, all 40 unit factors, 40 constants, user-function seed/CRUD/protected builtin, JLaTeXMath formula surfaces, **graph** (Graph1–3 seeding, migration/schema, workspace create/save/load/rename/delete, `1/x` asymptote split, polar rose, parametric circle, implicit circle, line/histogram/boxplot geometry, root/extremum/intersection/inflection solvers, XML export/import round-trip + repository import, PNG 640×400 export), **scripting** (results + Print capture inside loops + suppressed assignments, Solve LaTeX, user-function visibility, iteration-limit error + recovery, recursion-limit error + recovery, 500 ms timeout + recovery, cancellation + recovery, highlighter token classes/palettes, `.wl` file helpers), and **2D editor** (empty-placeholder validation, fraction serialization/round-trip/evaluation, layout bounds/non-overlap/ordering, click focus + up/down navigation, inline matrix round-trip + `det = -2`, sqrt template, loadFromText for integral/sum/limit/nthroot/abs).
 
 ## Dependency versions (pinned; unchanged since Phase 1)
 
@@ -203,7 +203,7 @@ Command: `.\gradlew.bat test` → `BUILD SUCCESSFUL` (log `build/p3-test2.log`; 
 | Check | Command | Result |
 |---|---|---|
 | Tests | `.\gradlew.bat test` | **33 suites, 402 tests, 0 failures, 0 errors, 0 skipped** (26.1 s suite; ~40 s wall) |
-| Headless runtime | `.\gradlew.bat headlessCheck` | **HEADLESS_CHECK_OK (181 checks)**, 181/181 PASS, 125 definitions/0 failed, no runtime errors |
+| Headless runtime | `.\gradlew.bat headlessCheck` | **HEADLESS_CHECK_OK (181 checks)**, 181/181 PASS, 32 definitions/0 failed, no runtime errors |
 | Packaging | `.\gradlew.bat createDistributable` | **BUILD SUCCESSFUL**; image `build/compose/binaries/main/app/CalcWin` — **174.7 MB, 275 files** |
 | Packaged runtime | `CalcWin.exe --headless-check` | **Exit code 0**, 181/181 PASS; cold init 3.0 s; only Symja/JAS INFO logs on stderr |
 | GUI main | packaged `CalcWin.exe`, DPI-aware capture | 1360×800 dp (1700×1000 physical @125%) fits 1920×1080; 9 modes, tools in top bar, Text/2D chips, all 8 keypad rows, history panel; `docs/screenshot-main.png` |

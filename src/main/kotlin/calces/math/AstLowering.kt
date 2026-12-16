@@ -13,7 +13,7 @@ import java.math.BigInteger
  *
  * Angle handling converts DEG/GRAD inputs through the matching Symja wrappers:
  * mode, trig, inverse-trig, Arg and VectorAngle calls are emitted with the
- * `…Degree` / `…Gradian` wrappers registered from symja_custom_definitions.txt,
+ * `…Degree` / `…Gradian` wrappers registered from calcwin_definitions.wl,
  * and inverse functions return the result directly in the selected unit. The
  * polar constructor `r ∠ θ` is lowered to `r * (Cos[θ] + I*Sin[θ])` with the
  * same angle wrappers.

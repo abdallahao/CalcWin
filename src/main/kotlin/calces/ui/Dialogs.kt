@@ -154,7 +154,7 @@ fun UnitsOverlay(
     var status by remember { mutableStateOf<String?>(null) }
 
     // Keep the selection valid when filtering changes the list.
-    if (selected == null || entries.none { it.order == selected?.order }) {
+    if (selected == null || entries.none { it.id == selected?.id }) {
         selected = entries.firstOrNull()
     }
     val input = Rational.parse(valueText)
@@ -201,8 +201,8 @@ fun UnitsOverlay(
                     }
                 } else {
                     LazyColumn(Modifier.fillMaxSize().padding(6.dp), verticalArrangement = Arrangement.spacedBy(3.dp)) {
-                        items(entries, key = { it.order + it.symbol }) { entry ->
-                            val isSelected = selected?.order == entry.order
+                        items(entries, key = { it.id }) { entry ->
+                            val isSelected = selected?.id == entry.id
                             Surface(
                                 shape = RoundedCornerShape(8.dp),
                                 color = if (isSelected) colors.primaryContainer else colors.surface,
@@ -214,28 +214,24 @@ fun UnitsOverlay(
                                 Column(Modifier.fillMaxWidth().padding(horizontal = 10.dp, vertical = 7.dp)) {
                                     Row(verticalAlignment = Alignment.CenterVertically) {
                                         Text(
-                                            entry.symbol,
+                                            entry.label,
                                             fontWeight = FontWeight.SemiBold,
                                             color = if (isSelected) colors.onPrimaryContainer else colors.onSurface,
                                         )
                                         Spacer(Modifier.weight(1f))
                                         Text(
-                                            entry.displayCategory,
+                                            entry.group,
                                             style = MaterialTheme.typography.labelSmall,
                                             color = if (isSelected) colors.onPrimaryContainer.copy(alpha = 0.8f) else colors.onSurfaceVariant,
                                         )
                                     }
-                                    if (entry.desc.isNotBlank()) {
-                                        Text(
-                                            entry.desc,
-                                            style = MaterialTheme.typography.bodySmall,
-                                            color = if (isSelected) colors.onPrimaryContainer.copy(alpha = 0.9f) else colors.onSurfaceVariant,
-                                            maxLines = 2,
-                                            overflow = TextOverflow.Ellipsis,
-                                        )
-                                    }
                                     Text(
-                                        "factor: ${entry.factor}",
+                                        "${entry.fromUnit} → ${entry.toUnit}",
+                                        style = MaterialTheme.typography.bodySmall,
+                                        color = if (isSelected) colors.onPrimaryContainer.copy(alpha = 0.9f) else colors.onSurfaceVariant,
+                                    )
+                                    Text(
+                                        "factor: ${entry.factorExpr}",
                                         fontFamily = FontFamily.Monospace,
                                         style = MaterialTheme.typography.labelSmall,
                                         color = if (isSelected) colors.onPrimaryContainer.copy(alpha = 0.8f) else colors.onSurfaceVariant,
@@ -258,15 +254,15 @@ fun UnitsOverlay(
                         Text("Select a conversion from the list.", color = colors.onSurfaceVariant)
                     } else {
                         SectionLabel("SELECTED")
-                        Text(e.symbol, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.SemiBold)
-                        if (e.desc.isNotBlank()) Text(e.desc, style = MaterialTheme.typography.bodyMedium, color = colors.onSurfaceVariant)
-                        Text("Category: ${e.displayCategory}", style = MaterialTheme.typography.labelMedium, color = colors.onSurfaceVariant)
-                        Text("Factor expression: ${e.factor}", fontFamily = FontFamily.Monospace, style = MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant)
+                        Text(e.label, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.SemiBold)
+                        Text("${e.fromUnit} → ${e.toUnit}", style = MaterialTheme.typography.bodyMedium, color = colors.onSurfaceVariant)
+                        Text("Group: ${e.group}", style = MaterialTheme.typography.labelMedium, color = colors.onSurfaceVariant)
+                        Text("Factor expression: ${e.factorExpr}", fontFamily = FontFamily.Monospace, style = MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant)
                         Text(
                             if (e.isFormula) {
-                                "Formula: value → ${e.factor.replace("{term}", "value")}"
+                                "Formula: value → ${e.factorExpr.replace("{value}", "value")}"
                             } else {
-                                "value × (${e.factor})"
+                                "value × (${e.factorExpr})"
                             },
                             style = MaterialTheme.typography.labelSmall,
                             color = colors.onSurfaceVariant,
@@ -293,7 +289,7 @@ fun UnitsOverlay(
                                 color = colors.onSurface,
                             )
                             Text(
-                                "${e.fromSymbol.trim()} → ${e.toSymbol.trim()}",
+                                "${e.fromUnit} → ${e.toUnit}",
                                 style = MaterialTheme.typography.labelSmall,
                                 color = colors.onSurfaceVariant,
                             )

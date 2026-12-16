@@ -1,324 +1,324 @@
 {
   "data": [
     {
-      "order": "01",
-      "symbol": "in\u25bacm",
-      "desc": "inch (in) to centimeter (cm)",
-      "factor": "2.54",
-      "category": "English Metric conversion",
-      "code": "in_to_cm"
+      "id": "in_to_cm",
+      "group": "Length",
+      "fromUnit": "in",
+      "toUnit": "cm",
+      "label": "inch (in) to centimeter (cm)",
+      "factorExpr": "2.54"
     },
     {
-      "order": "02",
-      "symbol": "cm\u25bain",
-      "desc": "centimeter (cm) to inch (in)",
-      "factor": "50/127",
-      "category": "English Metric conversion",
-      "code": "cm_to_in"
+      "id": "cm_to_in",
+      "group": "Length",
+      "fromUnit": "cm",
+      "toUnit": "in",
+      "label": "centimeter (cm) to inch (in)",
+      "factorExpr": "50/127"
     },
     {
-      "order": "03",
-      "symbol": "ft\u25bam",
-      "desc": "international foot (ft) to meter (m)",
-      "factor": "0.3048",
-      "category": "English Metric conversion",
-      "code": "ft_to_m"
+      "id": "ft_to_m",
+      "group": "Length",
+      "fromUnit": "ft",
+      "toUnit": "m",
+      "label": "international foot (ft) to meter (m)",
+      "factorExpr": "0.3048"
     },
     {
-      "order": "04",
-      "symbol": "m\u25baft",
-      "desc": "meter (m) to international foot (ft)",
-      "factor": "1/0.3048",
-      "category": "English Metric conversion",
-      "code": "m_to_ft"
+      "id": "m_to_ft",
+      "group": "Length",
+      "fromUnit": "m",
+      "toUnit": "ft",
+      "label": "meter (m) to international foot (ft)",
+      "factorExpr": "1/0.3048"
     },
     {
-      "order": "05",
-      "symbol": "yd\u25bam",
-      "desc": "international yard (yd) to meter (m)",
-      "factor": "0.9144",
-      "category": "English Metric conversion",
-      "code": "yd_to_m"
+      "id": "yd_to_m",
+      "group": "Length",
+      "fromUnit": "yd",
+      "toUnit": "m",
+      "label": "international yard (yd) to meter (m)",
+      "factorExpr": "0.9144"
     },
     {
-      "order": "06",
-      "symbol": "m\u25bayd",
-      "desc": "meter (m) to international yard (yd)",
-      "factor": "1/0.9144",
-      "category": "English Metric conversion",
-      "code": "m_to_yd"
+      "id": "m_to_yd",
+      "group": "Length",
+      "fromUnit": "m",
+      "toUnit": "yd",
+      "label": "meter (m) to international yard (yd)",
+      "factorExpr": "1/0.9144"
     },
     {
-      "order": "07",
-      "symbol": "mile\u25bakm",
-      "desc": "international mile (mi) to kilometer (km)",
-      "factor": "1.609344",
-      "category": "English Metric conversion",
-      "code": "mi_to_km"
+      "id": "mi_to_km",
+      "group": "Length",
+      "fromUnit": "mi",
+      "toUnit": "km",
+      "label": "international mile (mi) to kilometer (km)",
+      "factorExpr": "1.609344"
     },
     {
-      "order": "08",
-      "symbol": "km\u25bamile",
-      "desc": "kilometer (km) to international mile (mi)",
-      "factor": "1/1.609344",
-      "category": "English Metric conversion",
-      "code": "km_to_mi"
+      "id": "km_to_mi",
+      "group": "Length",
+      "fromUnit": "km",
+      "toUnit": "mi",
+      "label": "kilometer (km) to international mile (mi)",
+      "factorExpr": "1/1.609344"
     },
     {
-      "order": "09",
-      "symbol": "n mile\u25bam",
-      "desc": "international nautical mile (nmi) to meter (m)",
-      "factor": "1852",
-      "category": "English Metric conversion",
-      "code": "nmi_to_m"
+      "id": "nmi_to_m",
+      "group": "Length",
+      "fromUnit": "nmi",
+      "toUnit": "m",
+      "label": "international nautical mile (nmi) to meter (m)",
+      "factorExpr": "1852"
     },
     {
-      "order": "10",
-      "symbol": "m\u25ban mile",
-      "desc": "meter (m) to international nautical mile (nmi)",
-      "factor": "1/1852",
-      "category": "English Metric conversion",
-      "code": "m_to_nmi"
+      "id": "m_to_nmi",
+      "group": "Length",
+      "fromUnit": "m",
+      "toUnit": "nmi",
+      "label": "meter (m) to international nautical mile (nmi)",
+      "factorExpr": "1/1852"
     },
     {
-      "order": "11",
-      "symbol": "acre\u25bam\u00b2",
-      "desc": "international acre (ac) to square meter (m\u00b2)",
-      "factor": "4046.8564224",
-      "category": "English Metric conversion",
-      "code": "acre_to_m2"
+      "id": "acre_to_m2",
+      "group": "Area",
+      "fromUnit": "ac",
+      "toUnit": "m²",
+      "label": "international acre (ac) to square meter (m²)",
+      "factorExpr": "4046.8564224"
     },
     {
-      "order": "12",
-      "symbol": "m\u00b2\u25baacre",
-      "desc": "square meter (m\u00b2) to international acre (ac)",
-      "factor": "1/4046.8564224",
-      "category": "English Metric conversion",
-      "code": "m2_to_acre"
+      "id": "m2_to_acre",
+      "group": "Area",
+      "fromUnit": "m²",
+      "toUnit": "ac",
+      "label": "square meter (m²) to international acre (ac)",
+      "factorExpr": "1/4046.8564224"
     },
     {
-      "order": "13",
-      "symbol": "gal(US)\u25baL",
-      "desc": "US liquid gallon (gal) to liter (L)",
-      "factor": "3.785411784",
-      "category": "English Metric conversion",
-      "code": "us_gal_to_l"
+      "id": "us_gal_to_l",
+      "group": "Volume",
+      "fromUnit": "gal(US)",
+      "toUnit": "L",
+      "label": "US liquid gallon (gal) to liter (L)",
+      "factorExpr": "3.785411784"
     },
     {
-      "order": "14",
-      "symbol": "L\u25bagal(US)",
-      "desc": "liter (L) to US liquid gallon (gal)",
-      "factor": "1/3.785411784",
-      "category": "English Metric conversion",
-      "code": "l_to_us_gal"
+      "id": "l_to_us_gal",
+      "group": "Volume",
+      "fromUnit": "L",
+      "toUnit": "gal(US)",
+      "label": "liter (L) to US liquid gallon (gal)",
+      "factorExpr": "1/3.785411784"
     },
     {
-      "order": "15",
-      "symbol": "gal(UK)\u25baL",
-      "desc": "UK imperial gallon (gal) to liter (L)",
-      "factor": "4.54609",
-      "category": "English Metric conversion",
-      "code": "uk_gal_to_l"
+      "id": "uk_gal_to_l",
+      "group": "Volume",
+      "fromUnit": "gal(UK)",
+      "toUnit": "L",
+      "label": "UK imperial gallon (gal) to liter (L)",
+      "factorExpr": "4.54609"
     },
     {
-      "order": "16",
-      "symbol": "L\u25bagal(UK)",
-      "desc": "liter (L) to UK imperial gallon (gal)",
-      "factor": "1/4.54609",
-      "category": "English Metric conversion",
-      "code": "l_to_uk_gal"
+      "id": "l_to_uk_gal",
+      "group": "Volume",
+      "fromUnit": "L",
+      "toUnit": "gal(UK)",
+      "label": "liter (L) to UK imperial gallon (gal)",
+      "factorExpr": "1/4.54609"
     },
     {
-      "order": "17",
-      "symbol": "pc\u25bakm",
-      "desc": "parsec (pc) to kilometer (km)",
-      "factor": "3.0856775814913673E13",
-      "category": "Other",
-      "code": "pc_to_km"
+      "id": "pc_to_km",
+      "group": "Length",
+      "fromUnit": "pc",
+      "toUnit": "km",
+      "label": "parsec (pc) to kilometer (km)",
+      "factorExpr": "3.0856775814913673E13"
     },
     {
-      "order": "18",
-      "symbol": "km\u25bapc",
-      "desc": "kilometer (km) to parsec (pc)",
-      "factor": "1/3.0856775814913673E13",
-      "category": "Other",
-      "code": "km_to_pc"
+      "id": "km_to_pc",
+      "group": "Length",
+      "fromUnit": "km",
+      "toUnit": "pc",
+      "label": "kilometer (km) to parsec (pc)",
+      "factorExpr": "1/3.0856775814913673E13"
     },
     {
-      "order": "19",
-      "symbol": "km/h\u25bam/s",
-      "desc": "kilometer per hour (km/h) to meter per second (m/s)",
-      "factor": "5/18",
-      "category": "Speed and length conversion",
-      "code": "kmh_to_ms"
+      "id": "kmh_to_ms",
+      "group": "Speed",
+      "fromUnit": "km/h",
+      "toUnit": "m/s",
+      "label": "kilometer per hour (km/h) to meter per second (m/s)",
+      "factorExpr": "5/18"
     },
     {
-      "order": "20",
-      "symbol": "m/s\u25bakm/h",
-      "desc": "meter per second (m/s) to kilometer per hour (km/h)",
-      "factor": "18/5",
-      "category": "Speed and length conversion",
-      "code": "ms_to_kmh"
+      "id": "ms_to_kmh",
+      "group": "Speed",
+      "fromUnit": "m/s",
+      "toUnit": "km/h",
+      "label": "meter per second (m/s) to kilometer per hour (km/h)",
+      "factorExpr": "18/5"
     },
     {
-      "order": "21",
-      "symbol": "oz\u25bag",
-      "desc": "avoirdupois ounce (oz) to gram (g)",
-      "factor": "28.349523125",
-      "category": "English Metric conversion",
-      "code": "oz_to_g"
+      "id": "oz_to_g",
+      "group": "Mass",
+      "fromUnit": "oz",
+      "toUnit": "g",
+      "label": "avoirdupois ounce (oz) to gram (g)",
+      "factorExpr": "28.349523125"
     },
     {
-      "order": "22",
-      "symbol": "g\u25baoz",
-      "desc": "gram (g) to avoirdupois ounce (oz)",
-      "factor": "1/28.349523125",
-      "category": "English Metric conversion",
-      "code": "g_to_oz"
+      "id": "g_to_oz",
+      "group": "Mass",
+      "fromUnit": "g",
+      "toUnit": "oz",
+      "label": "gram (g) to avoirdupois ounce (oz)",
+      "factorExpr": "1/28.349523125"
     },
     {
-      "order": "23",
-      "symbol": "lb\u25bakg",
-      "desc": "avoirdupois pound (lb) to kilogram (kg)",
-      "factor": "0.45359237",
-      "category": "English Metric conversion",
-      "code": "lb_to_kg"
+      "id": "lb_to_kg",
+      "group": "Mass",
+      "fromUnit": "lb",
+      "toUnit": "kg",
+      "label": "avoirdupois pound (lb) to kilogram (kg)",
+      "factorExpr": "0.45359237"
     },
     {
-      "order": "24",
-      "symbol": "kg\u25balb",
-      "desc": "kilogram (kg) to avoirdupois pound (lb)",
-      "factor": "1/0.45359237",
-      "category": "English Metric conversion",
-      "code": "kg_to_lb"
+      "id": "kg_to_lb",
+      "group": "Mass",
+      "fromUnit": "kg",
+      "toUnit": "lb",
+      "label": "kilogram (kg) to avoirdupois pound (lb)",
+      "factorExpr": "1/0.45359237"
     },
     {
-      "order": "25",
-      "symbol": "atm\u25baPa",
-      "desc": "standard atmosphere (atm) to pascal (Pa)",
-      "factor": "101325",
-      "category": "Pressure conversion",
-      "code": "atm_to_pa"
+      "id": "atm_to_pa",
+      "group": "Pressure",
+      "fromUnit": "atm",
+      "toUnit": "Pa",
+      "label": "standard atmosphere (atm) to pascal (Pa)",
+      "factorExpr": "101325"
     },
     {
-      "order": "26",
-      "symbol": "Pa\u25baatm",
-      "desc": "pascal (Pa) to standard atmosphere (atm)",
-      "factor": "1/101325",
-      "category": "Pressure conversion",
-      "code": "pa_to_atm"
+      "id": "pa_to_atm",
+      "group": "Pressure",
+      "fromUnit": "Pa",
+      "toUnit": "atm",
+      "label": "pascal (Pa) to standard atmosphere (atm)",
+      "factorExpr": "1/101325"
     },
     {
-      "order": "27",
-      "symbol": "mmHg\u25baPa",
-      "desc": "conventional millimeter of mercury (mmHg) to pascal (Pa)",
-      "factor": "133.3224",
-      "category": "Pressure conversion",
-      "code": "mmhg_to_pa"
+      "id": "mmhg_to_pa",
+      "group": "Pressure",
+      "fromUnit": "mmHg",
+      "toUnit": "Pa",
+      "label": "conventional millimeter of mercury (mmHg) to pascal (Pa)",
+      "factorExpr": "133.3224"
     },
     {
-      "order": "28",
-      "symbol": "Pa\u25bammHg",
-      "desc": "pascal (Pa) to conventional millimeter of mercury (mmHg)",
-      "factor": "1/133.3224",
-      "category": "Pressure conversion",
-      "code": "pa_to_mmhg"
+      "id": "pa_to_mmhg",
+      "group": "Pressure",
+      "fromUnit": "Pa",
+      "toUnit": "mmHg",
+      "label": "pascal (Pa) to conventional millimeter of mercury (mmHg)",
+      "factorExpr": "1/133.3224"
     },
     {
-      "order": "29",
-      "symbol": "hp\u25bakW",
-      "desc": "mechanical horsepower (hp) to kilowatt (kW)",
-      "factor": "0.74569987158227022",
-      "category": "Power and energy conversion",
-      "code": "hp_to_kw"
+      "id": "hp_to_kw",
+      "group": "Energy",
+      "fromUnit": "hp",
+      "toUnit": "kW",
+      "label": "mechanical horsepower (hp) to kilowatt (kW)",
+      "factorExpr": "0.74569987158227022"
     },
     {
-      "order": "30",
-      "symbol": "kW\u25bahp",
-      "desc": "kilowatt (kW) to mechanical horsepower (hp)",
-      "factor": "1/0.74569987158227022",
-      "category": "Power and energy conversion",
-      "code": "kw_to_hp"
+      "id": "kw_to_hp",
+      "group": "Energy",
+      "fromUnit": "kW",
+      "toUnit": "hp",
+      "label": "kilowatt (kW) to mechanical horsepower (hp)",
+      "factorExpr": "1/0.74569987158227022"
     },
     {
-      "order": "31",
-      "symbol": "kgf/cm\u00b2\u25baPa",
-      "desc": "kilogram-force per square centimeter (kgf/cm\u00b2) to pascal (Pa)",
-      "factor": "196133/2",
-      "category": "Other",
-      "code": "kgf_cm2_to_pa"
+      "id": "kgf_cm2_to_pa",
+      "group": "Pressure",
+      "fromUnit": "kgf/cm²",
+      "toUnit": "Pa",
+      "label": "kilogram-force per square centimeter (kgf/cm²) to pascal (Pa)",
+      "factorExpr": "196133/2"
     },
     {
-      "order": "32",
-      "symbol": "Pa\u25bakgf/cm\u00b2",
-      "desc": "pascal (Pa) to kilogram-force per square centimeter (kgf/cm\u00b2)",
-      "factor": "2/196133",
-      "category": "Other",
-      "code": "pa_to_kgf_cm2"
+      "id": "pa_to_kgf_cm2",
+      "group": "Pressure",
+      "fromUnit": "Pa",
+      "toUnit": "kgf/cm²",
+      "label": "pascal (Pa) to kilogram-force per square centimeter (kgf/cm²)",
+      "factorExpr": "2/196133"
     },
     {
-      "order": "33",
-      "symbol": "kgf\u00b7m\u25baJ",
-      "desc": "kilogram-force meter (kgf\u00b7m) to joule (J)",
-      "factor": "9.80665",
-      "category": "Other",
-      "code": "kgf_m_to_j"
+      "id": "kgf_m_to_j",
+      "group": "Energy",
+      "fromUnit": "kgf·m",
+      "toUnit": "J",
+      "label": "kilogram-force meter (kgf·m) to joule (J)",
+      "factorExpr": "9.80665"
     },
     {
-      "order": "34",
-      "symbol": "J\u25bakgf\u00b7m",
-      "desc": "joule (J) to kilogram-force meter (kgf\u00b7m)",
-      "factor": "1/9.80665",
-      "category": "Other",
-      "code": "j_to_kgf_m"
+      "id": "j_to_kgf_m",
+      "group": "Energy",
+      "fromUnit": "J",
+      "toUnit": "kgf·m",
+      "label": "joule (J) to kilogram-force meter (kgf·m)",
+      "factorExpr": "1/9.80665"
     },
     {
-      "order": "35",
-      "symbol": "lbf/in\u00b2\u25bakPa",
-      "desc": "pound-force per square inch (psi) to kilopascal (kPa)",
-      "factor": "6.894757",
-      "category": "Other",
-      "code": "psi_to_kpa"
+      "id": "psi_to_kpa",
+      "group": "Pressure",
+      "fromUnit": "lbf/in²",
+      "toUnit": "kPa",
+      "label": "pound-force per square inch (psi) to kilopascal (kPa)",
+      "factorExpr": "6.894757"
     },
     {
-      "order": "36",
-      "symbol": "kPa\u25balbf/in\u00b2",
-      "desc": "kilopascal (kPa) to pound-force per square inch (psi)",
-      "factor": "1/6.894757",
-      "category": "Other",
-      "code": "kpa_to_psi"
+      "id": "kpa_to_psi",
+      "group": "Pressure",
+      "fromUnit": "kPa",
+      "toUnit": "lbf/in²",
+      "label": "kilopascal (kPa) to pound-force per square inch (psi)",
+      "factorExpr": "1/6.894757"
     },
     {
-      "order": "37",
-      "symbol": "\u00b0F\u25ba\u00b0C",
-      "desc": "degree Fahrenheit (\u00b0F) to degree Celsius (\u00b0C)",
-      "factor": "({term}-32)/1.8",
-      "category": "Temperature conversion",
-      "code": "F_to_C"
+      "id": "f_to_c",
+      "group": "Temperature",
+      "fromUnit": "°F",
+      "toUnit": "°C",
+      "label": "degree Fahrenheit (°F) to degree Celsius (°C)",
+      "factorExpr": "({value}-32)/1.8"
     },
     {
-      "order": "38",
-      "symbol": "\u00b0C\u25ba\u00b0F",
-      "desc": "degree Celsius (\u00b0C) to degree Fahrenheit (\u00b0F)",
-      "factor": "{term}*1.8+32",
-      "category": "Temperature conversion",
-      "code": "C_to_F"
+      "id": "c_to_f",
+      "group": "Temperature",
+      "fromUnit": "°C",
+      "toUnit": "°F",
+      "label": "degree Celsius (°C) to degree Fahrenheit (°F)",
+      "factorExpr": "{value}*1.8+32"
     },
     {
-      "order": "39",
-      "symbol": "J\u25bacal",
-      "desc": "joule (J) to thermochemical calorie (cal)",
-      "factor": "125/523",
-      "category": "Power and energy conversion",
-      "code": "j_to_cal"
+      "id": "j_to_cal",
+      "group": "Energy",
+      "fromUnit": "J",
+      "toUnit": "cal",
+      "label": "joule (J) to thermochemical calorie (cal)",
+      "factorExpr": "125/523"
     },
     {
-      "order": "40",
-      "symbol": "cal\u25baJ",
-      "desc": "thermochemical calorie (cal) to joule (J)",
-      "factor": "523/125",
-      "category": "Power and energy conversion",
-      "code": "cal_to_j"
+      "id": "cal_to_j",
+      "group": "Energy",
+      "fromUnit": "cal",
+      "toUnit": "J",
+      "label": "thermochemical calorie (cal) to joule (J)",
+      "factorExpr": "523/125"
     }
   ]
 }

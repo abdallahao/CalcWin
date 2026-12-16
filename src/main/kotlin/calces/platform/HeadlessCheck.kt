@@ -123,7 +123,7 @@ object HeadlessCheck {
             )
             if (report.failedDefinitionPreviews.isNotEmpty()) println("failed definitions: ${report.failedDefinitionPreviews}")
             checks += check("engine smoke check SinDegree[30]==1/2", report.smokePassed)
-            checks += check("all custom definitions registered", report.definitionsFailed == 0, "${report.definitionsFailed} failed")
+            checks += check("all CalcWin helper definitions registered", report.definitionsFailed == 0, "${report.definitionsFailed} failed")
 
             fun eval(input: String, cfg: EvalConfig = EvalConfig()): String? {
                 val out = eng.evaluate(Parser.parse(input), cfg)
@@ -278,8 +278,8 @@ object HeadlessCheck {
             }
 
             checks += check(
-                "Phase 2 definitions loaded (base + stats helpers)",
-                report.definitionsTotal >= 120 && report.definitionsFailed == 0,
+                "CalcWin mathematical helpers loaded",
+                report.definitionsTotal >= 30 && report.definitionsFailed == 0,
                 "${report.definitionsTotal} definitions, ${report.definitionsFailed} failed",
             )
 
@@ -554,13 +554,15 @@ object HeadlessCheck {
 
             // ---- Units and scientific constants
             val units = UnitConverter.loadDefault()
-            val inCm = units.all().first { it.order == "01" }
-            val fToC = units.all().first { it.order == "37" }
-            val cToF = units.all().first { it.order == "38" }
+            val inCm = units.all().first { it.id == "in_to_cm" }
+            val fToC = units.all().first { it.id == "f_to_c" }
+            val cToF = units.all().first { it.id == "c_to_f" }
             checks += check(
-                "unit converter 40 entries / 6 categories",
-                units.all().size == 40 && units.categories().size == 6 && units.all().map { it.order }.distinct().size == 40,
-                "${units.all().size} entries, ${units.categories().size} categories",
+                "unit converter 40 entries / standard groups / unique ids",
+                units.all().size == 40 &&
+                    units.categories().toSet() == setOf("Length", "Area", "Volume", "Mass", "Speed", "Pressure", "Energy", "Temperature") &&
+                    units.all().map { it.id }.distinct().size == units.all().size,
+                "${units.all().size} entries, ${units.categories().size} groups",
             )
             checks += check("unit converter 1 in → 127/50 cm", units.convert(inCm, Rational.ONE).toString() == "127/50", units.convert(inCm, Rational.ONE).toString())
             checks += check(

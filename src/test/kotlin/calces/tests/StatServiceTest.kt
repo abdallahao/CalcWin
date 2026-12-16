@@ -45,7 +45,7 @@ class StatServiceTest {
     private fun rows(vararg xs: Double): List<StatRow> = xs.map { StatRow(it.toString()) }
 
     @Test
-    fun `one variable statistics match the app definitions`() {
+    fun `one variable statistics use native calculations`() {
         val res = compute(StatMode.ONE_VAR, rows(1.0, 2.0, 3.0, 4.0, 5.0))
         assertEquals(5, res.expandedCount)
         assertEquals("5", item(res, "n").text)
@@ -61,7 +61,7 @@ class StatServiceTest {
         assertEquals(3.0, num(res, "Median"))
         assertEquals(1.5, num(res, "Q1"))
         assertEquals(4.5, num(res, "Q3"))
-        // The app definitions compute the same median/quartiles for even counts too.
+        // Median-of-halves quartiles are consistent for even counts too.
         val even = compute(StatMode.ONE_VAR, rows(1.0, 2.0, 3.0, 4.0))
         assertEquals(2.5, num(even, "Median"))
         assertEquals(1.5, num(even, "Q1"))
