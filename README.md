@@ -244,3 +244,8 @@ Command: `.\gradlew.bat test` → `BUILD SUCCESSFUL` (log `build/p3-test2.log`; 
 - CalcWin's Kotlin/Compose UI, graph/script/2D engines, XML/PNG features, tests, and Symja definitions are maintained as project source. No external product artwork, manuals, or theme files are bundled.
 - The Script Light/Dark/Monokai palettes and graph palette are original project design choices.
 - Third-party libraries keep their own licenses: Symja **LGPL-3.0**, JLaTeXMath **GPLv2 with Classpath Exception**, and the Apache-2.0/MIT/EPL dependencies in the table above. These are compatible with the project's GPL-3.0 distribution; keep the notices in [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md) and the GPL/LGPL source-availability obligations when redistributing.
+## Authors
+Sami Abuhwaidia
+Abdallah Obeid
+https://github.com/abdallahao
+https://github.com/Ywigseiheiwiwhej
