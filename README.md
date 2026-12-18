@@ -66,6 +66,12 @@ and evaluation engine.
 - **SHA-256:** `300D404CA8A94C603DE82C7870D94A11AF087A68B27A2BD38F92E5181A9F8047`
 - The executable is unsigned, so Windows SmartScreen may show a warning.
 - User data is stored in `%APPDATA%\CalcWin` (`calcwin.db` and `settings.json`).
+- Close older copies before upgrading. If only `calces.db` exists, CalcWin
+  takes a SQLite snapshot into `calcwin.db` and keeps the original. If both
+  exist, it uses `calcwin.db` without merging or replacing either database.
+- Script edits prompt for Save, Discard or Cancel before replacing the draft or
+  closing the app. Graph edits are saved before switching workspaces or leaving
+  Graph. If a save fails, the draft stays available for another attempt.
 
 ## Quickstart from source
 

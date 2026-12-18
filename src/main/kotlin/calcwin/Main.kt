@@ -6,6 +6,9 @@ import androidx.compose.ui.window.Window
 import androidx.compose.ui.window.application
 import androidx.compose.ui.window.rememberWindowState
 import calcwin.data.GraphWorkspacesRepository
+import calcwin.data.CalcWinDatabase
+import calcwin.ui.script.confirmScriptClose
+import javax.swing.JOptionPane
 import calcwin.data.HistoryRepository
 import calcwin.data.SettingsRepository
 import calcwin.data.UserFunctionsRepository
@@ -42,10 +45,17 @@ fun main(args: Array<String>) {
     val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
     val dataDir = AppPaths.ensureDir(AppPaths.appDataDir())
     val settingsRepo = SettingsRepository(AppPaths.settingsFile(dataDir))
-    val historyRepo = HistoryRepository(AppPaths.dbFile(dataDir))
-    val userFunctionsRepo = UserFunctionsRepository(AppPaths.dbFile(dataDir))
-    val variableStoreRepo = VariableStoreRepository(AppPaths.dbFile(dataDir))
-    val graphWorkspacesRepo = GraphWorkspacesRepository(AppPaths.dbFile(dataDir))
+    val db = try {
+        CalcWinDatabase.prepareAppDatabase(dataDir)
+    } catch (e: Exception) {
+        JOptionPane.showMessageDialog(null, "Could not upgrade calces.db. The original is still in $dataDir.\n${e.message}",
+            "CalcWin", JOptionPane.ERROR_MESSAGE)
+        exitProcess(1)
+    }
+    val historyRepo = HistoryRepository(db)
+    val userFunctionsRepo = UserFunctionsRepository(db)
+    val variableStoreRepo = VariableStoreRepository(db)
+    val graphWorkspacesRepo = GraphWorkspacesRepository(db)
     val engine = SymjaEngine()
     val renderer = LatexRenderer()
     val controller = CalculatorController(
@@ -68,7 +78,14 @@ fun main(args: Array<String>) {
 
     application {
         Window(
-            onCloseRequest = {
+            onCloseRequest = close@{
+                val graphSaved = controller.graphEdits.flush()
+                if (!graphSaved && JOptionPane.showConfirmDialog(
+                        null, "Could not save graph edits. Exit and discard them?",
+                        "CalcWin", JOptionPane.YES_NO_OPTION, JOptionPane.WARNING_MESSAGE,
+                    ) != JOptionPane.YES_OPTION) return@close
+                if (!confirmScriptClose()) return@close
+                if (!graphSaved) controller.graphEdits.discardAfter { true }
                 controller.close()
                 scope.cancel()
                 exitApplication()

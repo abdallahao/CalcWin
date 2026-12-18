@@ -122,12 +122,12 @@ object GraphAnalysis {
             if (!a.isFinite() || !b.isFinite() || !c.isFinite()) continue
             val candidate = (b <= a && b <= c) && (b < a || b < c)
             if (!candidate) continue
-            val localScale = max(1e-12, max(a, c))
+            val localScale = max(a, c)
             if (b > localScale * 0.25) continue
             val xr = goldenSection({ x -> abs(safe(f, x)) }, xs[i - 1], xs[i + 1], maximize = false, tol = tol) ?: continue
             val residual = abs(safe(f, xr))
             if (!residual.isFinite()) continue
-            if (residual <= max(1e-9, localScale * 1e-7)) roots += xr
+            if (residual <= localScale * 1e-7) roots += xr
         }
 
         return dedupe(roots, dedupeTol).filter { it >= xMin - dedupeTol && it <= xMax + dedupeTol }
@@ -371,14 +371,10 @@ object GraphSampleAnalysis {
             if (seg.size < 5) continue
             val xs = DoubleArray(seg.size) { seg[it].x }
             val ys = DoubleArray(seg.size) { seg[it].y }
-            val segExt = if (findExtrema || findRoots) extremaInSegment(xs, ys) else emptyList()
-            if (findExtrema) extrema += segExt
-            if (findRoots) {
-                roots += signChangeRoots(xs, ys).map { it.first }
-                // Tangent roots: a local extremum whose value touches zero.
-                val maxAbs = ys.maxOf { abs(it) }.coerceAtLeast(1.0)
-                val touchEps = 1e-7 * maxAbs
-                for (e in segExt) if (abs(e.y) <= touchEps) roots += e.x
+            if (findRoots) roots += signChangeRoots(xs, ys).map { it.first }
+            if (findExtrema || findRoots) {
+                val segExt = extremaInSegment(xs, ys, if (findRoots) roots else null)
+                if (findExtrema) extrema += segExt
             }
             if (findInflections) inflections += inflectionsInSegment(xs, ys)
         }
@@ -515,7 +511,11 @@ object GraphSampleAnalysis {
     }
 
     /** Extrema from a change of sign in the sampled derivative; refined on the local cubic. */
-    private fun extremaInSegment(xs: DoubleArray, ys: DoubleArray): List<Extremum> {
+    private fun extremaInSegment(
+        xs: DoubleArray,
+        ys: DoubleArray,
+        tangentRoots: MutableList<Double>?,
+    ): List<Extremum> {
         val n = xs.size
         if (n < 5) return emptyList()
         val d = DoubleArray(n) { Double.NaN }
@@ -546,6 +546,9 @@ object GraphSampleAnalysis {
             ) ?: continue
             val yr = cubicEval(xs, ys, start, xr)
             if (!yr.isFinite()) continue
+            // Distant peaks must not turn a near miss into a tangent root.
+            val localScale = max(abs(ys[i]), abs(ys[i + 1]))
+            if (abs(yr) <= localScale * 1e-7) tangentRoots?.add(xr)
             out += Extremum(xr, yr, if (isMax) MarkerKind.MAX else MarkerKind.MIN)
         }
         // Deduplicate near-identical extrema (e.g. a flat top detected twice).

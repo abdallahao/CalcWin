@@ -120,9 +120,8 @@ fun ScriptPanel(
     var editorValue by remember {
         mutableStateOf(TextFieldValue(ScriptDraftStore.code, TextRange(ScriptDraftStore.code.length)))
     }
-    var fileName by remember { mutableStateOf(ScriptDraftStore.fileName) }
-    var currentPath by remember { mutableStateOf(ScriptDraftStore.currentPath) }
-    var dirty by remember { mutableStateOf(ScriptDraftStore.dirty) }
+    val fileName = ScriptDraftStore.fileName
+    val dirty = ScriptDraftStore.dirty
     var paletteName by remember { mutableStateOf(ScriptDraftStore.paletteName) }
     var iterationLimit by remember { mutableStateOf(ScriptDraftStore.iterationLimit) }
     var outputs by remember { mutableStateOf(ScriptDraftStore.outputs) }
@@ -142,9 +141,6 @@ fun ScriptPanel(
 
     fun loadScript(text: String, name: String, path: Path?) {
         editorValue = TextFieldValue(text, TextRange(0))
-        fileName = name
-        currentPath = path
-        dirty = false
         outputs = emptyList()
         lastResult = null
         notice = null
@@ -224,7 +220,8 @@ fun ScriptPanel(
 
     fun openFile() {
         if (running) return
-        val path = ScriptFiles.openScriptDialog(initialDirectory = currentPath?.parent) ?: return
+        val path = ScriptFiles.openScriptDialog(initialDirectory = ScriptDraftStore.currentPath?.parent) ?: return
+        if (!confirmScriptClose()) return
         runCatching { ScriptFiles.read(path) }
             .onSuccess { text ->
                 loadScript(text, path.fileName?.toString() ?: ScriptFiles.suggestedName(), path)
@@ -239,20 +236,9 @@ fun ScriptPanel(
 
     fun saveFile() {
         if (running) return
-        val suggested = currentPath?.fileName?.toString() ?: fileName.ifBlank { ScriptFiles.suggestedName() }
-        val path = ScriptFiles.saveScriptDialog(
-            suggestedName = suggested,
-            initialDirectory = currentPath?.parent,
-        ) ?: return
-        runCatching { ScriptFiles.write(path, editorValue.text) }
+        val path = ScriptDraftStore.chooseSavePath() ?: return
+        runCatching { ScriptDraftStore.save(path) }
             .onSuccess {
-                val name = path.fileName?.toString() ?: suggested
-                fileName = name
-                currentPath = path
-                dirty = false
-                ScriptDraftStore.fileName = name
-                ScriptDraftStore.currentPath = path
-                ScriptDraftStore.dirty = false
                 notice = "Saved to ${path.toAbsolutePath()}"
                 noticeIsError = false
             }
@@ -263,14 +249,14 @@ fun ScriptPanel(
     }
 
     fun loadSample() {
-        if (running) return
+        if (running || !confirmScriptClose()) return
         loadScript(ScriptSamples.DEFAULT_SCRIPT, ScriptSamples.SAMPLE_FILE_NAME, null)
         notice = "Loaded the built-in sample script — press Run to execute it"
         noticeIsError = false
     }
 
     fun newScript() {
-        if (running) return
+        if (running || !confirmScriptClose()) return
         loadScript("", ScriptSamples.NEW_FILE_NAME, null)
         notice = "New script — write statements, then press Run"
         noticeIsError = false
@@ -305,7 +291,7 @@ fun ScriptPanel(
 
     LaunchedEffect(Unit) {
         withContext(NonCancellable) { runCatching { controller.initialize() } }
-        if (autoRunSample && !ScriptDraftStore.autoRan) {
+        if (autoRunSample && !ScriptDraftStore.autoRan && !ScriptDraftStore.dirty) {
             ScriptDraftStore.autoRan = true
             loadScript(ScriptSamples.DEFAULT_SCRIPT, ScriptSamples.SAMPLE_FILE_NAME, null)
             startRun()
@@ -395,7 +381,6 @@ fun ScriptPanel(
                         val textChanged = newValue.text != editorValue.text
                         editorValue = newValue
                         if (textChanged) {
-                            dirty = true
                             notice = null
                             ScriptDraftStore.code = newValue.text
                             ScriptDraftStore.dirty = true

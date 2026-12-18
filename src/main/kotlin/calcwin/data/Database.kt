@@ -1,6 +1,7 @@
 package calcwin.data
 
 import calcwin.platform.AppPaths
+import java.nio.file.Files
 import java.nio.file.Path
 import java.sql.Connection
 import java.sql.DriverManager
@@ -18,6 +19,27 @@ import java.sql.DriverManager
  */
 object CalcWinDatabase {
     const val SCHEMA_VERSION = 3
+
+    /** Snapshot the legacy database once, including committed WAL pages. Never merge or overwrite. */
+    fun prepareAppDatabase(dir: Path): Path {
+        val current = AppPaths.dbFile(dir)
+        val legacy = dir.resolve("calces.db")
+        if (Files.exists(current) || Files.notExists(legacy)) return current
+
+        val snapshot = Files.createTempFile(dir, "calcwin-upgrade-", ".db")
+        try {
+            connect(legacy).use { source ->
+                source.prepareStatement("VACUUM INTO ?").use { statement ->
+                    statement.setString(1, snapshot.toAbsolutePath().toString())
+                    statement.execute()
+                }
+            }
+            Files.move(snapshot, current)
+        } finally {
+            Files.deleteIfExists(snapshot)
+        }
+        return current
+    }
 
     fun connect(dbPath: Path): Connection {
         dbPath.toAbsolutePath().parent?.let { AppPaths.ensureDir(it) }

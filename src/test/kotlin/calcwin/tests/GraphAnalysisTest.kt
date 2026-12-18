@@ -168,6 +168,20 @@ class GraphAnalysisTest {
         }
 
     @Test
+    fun `tangent roots exclude near misses at different vertical scales`() {
+        for (scale in listOf(1.0, 1e-12, -1e6)) {
+            for (offset in listOf(1e-6, 0.0)) {
+                val f = { x: Double -> scale * (x * x + offset) }
+                val expected = if (offset == 0.0) listOf(0.0) else emptyList()
+                val points = samples(f, -10.0, 10.0)
+                val summary = GraphSampleAnalysis.analyze(listOf(points), true, false, false)
+                assertListClose(expected, summary.roots, what = "sampled scale=$scale offset=$offset")
+                assertListClose(expected, GraphAnalysis.findRoots(f, -10.0, 10.0), what = "direct scale=$scale offset=$offset")
+            }
+        }
+    }
+
+    @Test
     fun `sampled analysis finds sine roots and extrema without Symja`() {
         val pts = samples({ x -> 2.0 * sin(x) }, -10.0, 10.0)
         val s = GraphSampleAnalysis.analyze(listOf(pts), findRoots = true, findExtrema = true, findInflections = false)

@@ -33,6 +33,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.collectAsState
@@ -121,7 +122,8 @@ fun GraphPanel(controller: CalculatorController, modifier: Modifier = Modifier) 
     var traceHit by remember { mutableStateOf<TraceHit?>(null) }
     var cursorWorld by remember { mutableStateOf<WorldPoint?>(null) }
     var status by remember { mutableStateOf<String?>(null) }
-    var lastSaved by remember { mutableStateOf<GraphWorkspace?>(null) }
+    val edits = controller.graphEdits
+    var changingWorkspace by remember { mutableStateOf(false) }
     var plotAspect by remember { mutableStateOf(20f / 12f) }
     var showNew by remember { mutableStateOf(false) }
     var showRename by remember { mutableStateOf(false) }
@@ -139,7 +141,6 @@ fun GraphPanel(controller: CalculatorController, modifier: Modifier = Modifier) 
         if (repo == null) {
             workspaces = listOf(fallback)
             current = fallback
-            lastSaved = fallback
             selectedId = fallback.drawableItems().firstOrNull()?.id
             status = "Workspace storage unavailable — changes are not saved"
         } else {
@@ -147,9 +148,8 @@ fun GraphPanel(controller: CalculatorController, modifier: Modifier = Modifier) 
                 runCatching { repo.seedDefaults(); repo.list() }.getOrElse { emptyList() }
             }
             workspaces = list
-            val pick = list.firstOrNull { it.name == "Graph1" } ?: list.firstOrNull()
+            val pick = edits.pending ?: list.firstOrNull { it.name == "Graph1" } ?: list.firstOrNull()
             current = pick
-            lastSaved = pick
             selectedId = pick?.drawableItems()?.firstOrNull()?.id
             if (list.isEmpty()) status = "No workspaces yet — use New to create one"
         }
@@ -180,20 +180,24 @@ fun GraphPanel(controller: CalculatorController, modifier: Modifier = Modifier) 
     }
 
     // ---- auto-save edits
-    LaunchedEffect(current) {
-        val ws = current ?: return@LaunchedEffect
-        val r = repo ?: return@LaunchedEffect
-        if (ws.id == null || ws == lastSaved) return@LaunchedEffect
-        delay(500)
-        val saved = withContext(Dispatchers.IO) { runCatching { r.save(ws) }.getOrNull() }
-        if (saved != null) {
-            lastSaved = saved
-            workspaces = workspaces.map { if (it.id == saved.id) saved else it }
-            if (current == ws) current = saved
-            if (status?.startsWith("Could not save") == true) status = null
-        } else {
+    DisposableEffect(edits) {
+        onDispose { edits.flush() }
+    }
+
+    suspend fun flushEdits(): Boolean {
+        if (!withContext(Dispatchers.IO) { edits.flush() }) {
             status = "Could not save workspace"
+            if (showRename || showNew) dialogError = status
+            return false
         }
+        if (status == "Could not save workspace") status = null
+        return true
+    }
+
+    LaunchedEffect(current) {
+        if (edits.pending == null) return@LaunchedEffect
+        delay(500)
+        flushEdits()
     }
 
     LaunchedEffect(current?.id) {
@@ -202,8 +206,12 @@ fun GraphPanel(controller: CalculatorController, modifier: Modifier = Modifier) 
     }
 
     fun edit(transform: (GraphWorkspace) -> GraphWorkspace) {
+        if (changingWorkspace) return
         val ws = current ?: return
-        current = transform(ws).normalized()
+        val next = transform(ws).normalized()
+        if (next == ws) return
+        edits.record(next)
+        current = next
     }
 
     fun updateItem(id: String, transform: (GraphItem) -> GraphItem) {
@@ -211,27 +219,36 @@ fun GraphPanel(controller: CalculatorController, modifier: Modifier = Modifier) 
     }
 
     fun addItem(kind: GraphItemKind) {
+        if (changingWorkspace) return
         val ws = current ?: return
         val item = GraphItem.defaultFor(kind, ws.drawableItems().size, id = "item-${System.nanoTime()}")
-        current = ws.withItem(item)
+        edit { it.withItem(item) }
         selectedId = item.id
         addMenuOpen = false
     }
 
     fun removeItem(id: String) {
+        if (changingWorkspace) return
         val ws = current ?: return
         val next = ws.withoutItem(id)
-        current = next
+        edit { next }
         if (selectedId == id) selectedId = next.drawableItems().firstOrNull()?.id
     }
 
-    fun selectWorkspace(ws: GraphWorkspace) {
-        current = ws
-        lastSaved = ws
-        selectedId = ws.drawableItems().firstOrNull()?.id
-        traceHit = null
-        cursorWorld = null
-        status = null
+    fun changeWorkspace(discard: Boolean = false, action: suspend () -> Unit) {
+        if (changingWorkspace) return
+        changingWorkspace = true
+        scope.launch {
+            try {
+                if (!discard) {
+                    if (!flushEdits()) return@launch
+                    current?.let { ws -> workspaces = workspaces.map { if (it.id == ws.id) ws else it } }
+                }
+                action()
+            } finally {
+                changingWorkspace = false
+            }
+        }
     }
 
     suspend fun reloadWorkspaces(selectId: Long?): GraphWorkspace? {
@@ -243,7 +260,6 @@ fun GraphPanel(controller: CalculatorController, modifier: Modifier = Modifier) 
 
     fun applyPicked(pick: GraphWorkspace?) {
         current = pick
-        lastSaved = pick
         selectedId = pick?.drawableItems()?.firstOrNull()?.id
         traceHit = null
         cursorWorld = null
@@ -256,7 +272,7 @@ fun GraphPanel(controller: CalculatorController, modifier: Modifier = Modifier) 
             dialogError = "Workspace storage is unavailable"
             return
         }
-        scope.launch {
+        changeWorkspace {
             val res = withContext(Dispatchers.IO) { runCatching { r.create(name) } }
             res.onSuccess { saved ->
                 showNew = false
@@ -275,15 +291,16 @@ fun GraphPanel(controller: CalculatorController, modifier: Modifier = Modifier) 
             dialogError = "Workspace storage is unavailable"
             return
         }
-        scope.launch {
+        changeWorkspace {
             val id = ws.id
             val ok = withContext(Dispatchers.IO) { runCatching { r.rename(id, name) }.getOrDefault(false) }
             if (ok) {
-                val pick = reloadWorkspaces(id)
+                val pick = ws.copy(name = name.trim())
+                workspaces = workspaces.map { if (it.id == id) pick else it }
                 showRename = false
                 dialogError = null
                 applyPicked(pick)
-                status = "Renamed to ${pick?.name ?: name}"
+                status = "Renamed to ${pick.name}"
             } else {
                 dialogError = "That name is empty or already in use"
             }
@@ -297,9 +314,13 @@ fun GraphPanel(controller: CalculatorController, modifier: Modifier = Modifier) 
             showDelete = false
             return
         }
-        scope.launch {
+        changeWorkspace(discard = true) {
             val id = ws.id
-            withContext(Dispatchers.IO) { runCatching { r.delete(id) } }
+            if (!withContext(Dispatchers.IO) { edits.discardAfter { r.delete(id) } }) {
+                showDelete = false
+                status = "Could not delete workspace"
+                return@changeWorkspace
+            }
             val pick = reloadWorkspaces(null)
             showDelete = false
             dialogError = null
@@ -313,8 +334,12 @@ fun GraphPanel(controller: CalculatorController, modifier: Modifier = Modifier) 
             showClear = false
             return
         }
-        scope.launch {
-            withContext(Dispatchers.IO) { runCatching { r.clearAll(includeBuiltins = true) } }
+        changeWorkspace(discard = true) {
+            if (!withContext(Dispatchers.IO) { edits.discardAfter { r.clearAll(includeBuiltins = true); true } }) {
+                showClear = false
+                status = "Could not reset workspaces"
+                return@changeWorkspace
+            }
             val pick = reloadWorkspaces(null)
             showClear = false
             dialogError = null
@@ -325,39 +350,36 @@ fun GraphPanel(controller: CalculatorController, modifier: Modifier = Modifier) 
 
     fun importXml() {
         val r = repo
-        val ws = current
         if (r == null) {
             status = "Workspace storage is unavailable"
             return
         }
         val file = chooseOpenFile("Import workspace XML", "xml") ?: return
-        scope.launch {
+        changeWorkspace {
             val text = withContext(Dispatchers.IO) { runCatching { file.readText() }.getOrNull() }
             if (text == null) {
                 status = "Could not read ${file.name}"
-                return@launch
+                return@changeWorkspace
             }
             val result = withContext(Dispatchers.IO) { r.importXml(null, text) }
             val saved = result.workspace
             if (saved == null) {
                 status = result.errors.firstOrNull() ?: "Import failed"
             } else {
-                val pick = reloadWorkspaces(saved.id)
-                applyPicked(pick)
+                workspaces = workspaces + saved
+                applyPicked(saved)
                 status = if (result.errors.isEmpty()) "Imported ${saved.name}" else "Imported ${saved.name} (${result.errors.size} note(s): ${result.errors.first()})"
             }
         }
-        // keep compiler happy about unused when current is null (imports don't need a selection)
-        if (ws == null) Unit
     }
 
     fun exportXml() {
         val ws = current ?: return
         val file = chooseSaveFile("Export workspace XML", "xml", "${ws.name.ifBlank { "graph" }}.xml") ?: return
         scope.launch {
-            val xml = repo?.let { r -> withContext(Dispatchers.IO) { runCatching { r.exportXml(ws.id ?: -1L) }.getOrNull() } } ?: GraphXml.export(ws)
             val ok = withContext(Dispatchers.IO) {
                 runCatching {
+                    val xml = GraphXml.export(ws)
                     file.toPath().toAbsolutePath().parent?.let { java.nio.file.Files.createDirectories(it) }
                     file.writeText(xml)
                     true
@@ -423,7 +445,12 @@ fun GraphPanel(controller: CalculatorController, modifier: Modifier = Modifier) 
                 selectedId = selectedId,
                 status = status,
                 storageAvailable = repo != null,
-                onSelectWorkspace = { selectWorkspace(it) },
+                onSelectWorkspace = { target ->
+                    if (target.id != current?.id) changeWorkspace {
+                        applyPicked(target)
+                        status = null
+                    }
+                },
                 onNew = { newName = "Graph${workspaces.size + 1}"; dialogError = null; showNew = true },
                 onRename = { renameText = ws.name; dialogError = null; showRename = true },
                 onDelete = { dialogError = null; showDelete = true },

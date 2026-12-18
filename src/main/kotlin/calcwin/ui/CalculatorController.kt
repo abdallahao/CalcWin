@@ -112,8 +112,10 @@ class CalculatorController(
     /** Graph workspace persistence, when configured (the GUI always provides it). */
     val graphWorkspaces: GraphWorkspacesRepository? get() = graphWorkspacesRepo
 
-    val unitConverter: UnitConverter = UnitConverter.loadDefault()
-    val scientificConstants: ScientificConstants = ScientificConstants.loadDefault()
+    internal val graphEdits = calcwin.ui.graph.GraphEdits(graphWorkspacesRepo)
+
+    val unitConverter by lazy { UnitConverter.loadDefault() }
+    val scientificConstants by lazy { ScientificConstants.loadDefault() }
 
     private val detailsEngine = DetailsEngine(engine)
     private val statService = StatService(engine)
@@ -178,20 +180,17 @@ class CalculatorController(
             return
         }
         val r = report.getOrThrow()
-        val entries = runCatching { withContext(Dispatchers.IO) { history.list() } }.getOrDefault(emptyList())
-        val functions = loadUserFunctionsFromRepo()
-        initialized = true
+        // The constructor already loaded both lists. Keep edits made during engine startup.
         _state.update {
             it.copy(
                 engineReady = true,
                 engineError = null,
-                history = entries,
-                userFunctions = functions,
             )
         }
+        initialized = true
         log.info(
             "Controller initialized: engine ready in {} ms, {} definitions ({} failed), {} history entries, {} user functions",
-            r.initDurationMs, r.definitionsTotal, r.definitionsFailed, entries.size, functions.size,
+            r.initDurationMs, r.definitionsTotal, r.definitionsFailed, state.value.history.size, state.value.userFunctions.size,
         )
     }
 

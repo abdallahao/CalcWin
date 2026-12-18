@@ -91,7 +91,6 @@ import calcwin.script.ScriptFiles
 import calcwin.script.ScriptOutput
 import calcwin.script.ScriptPalette
 import calcwin.script.ScriptRunResult
-import calcwin.script.ScriptSamples
 import calcwin.script.ScriptSource
 import calcwin.script.ScriptSyntax
 import kotlinx.coroutines.CancellationException
@@ -100,15 +99,10 @@ import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
-import java.nio.file.Path
 import java.util.Locale
 import calcwin.ui.*
 
-internal object ScriptDraftStore {
-    var code: String = ScriptSamples.DEFAULT_SCRIPT
-    var fileName: String = ScriptSamples.SAMPLE_FILE_NAME
-    var currentPath: Path? = null
-    var dirty: Boolean = false
+internal object ScriptDraftStore : ScriptDraft() {
     var paletteName: String? = null
     var iterationLimit: Int = ScriptEngine.DEFAULT_ITERATION_LIMIT
     var outputs: List<ScriptOutput> = emptyList()
