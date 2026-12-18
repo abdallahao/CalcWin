@@ -57,21 +57,29 @@ and evaluation engine.
 
 ## Download
 
-- **Current published build:** [CalcWin v1.0.2](https://github.com/abdallahao/CalcWin/releases/tag/v1.0.2).
-- Download `CalcWin-Windows-x64.zip` from the release assets (approximately
-  109 MB). Extract the archive and run `CalcWin\CalcWin.exe`.
+**[Download CalcWin v1.0.3 for Windows x64](https://github.com/abdallahao/CalcWin/releases/download/v1.0.3/CalcWin-Windows-x64.zip)** · [Release notes](https://github.com/abdallahao/CalcWin/releases/tag/v1.0.3)
+
+- Extract `CalcWin-Windows-x64.zip` and run `CalcWin\CalcWin.exe`.
 - Keep `CalcWin.exe`, the sibling `app` folder, and the `runtime` folder
   together. The standalone app includes its Java runtime; a separate JDK is
   not required to run it.
-- **SHA-256:** `300D404CA8A94C603DE82C7870D94A11AF087A68B27A2BD38F92E5181A9F8047`
+- **SHA-256** `E448F26ED58881DA72508A2D578CF3325919B5C1A518D3D5CDC911C373C4A18B`
 - The executable is unsigned, so Windows SmartScreen may show a warning.
 - User data is stored in `%APPDATA%\CalcWin` (`calcwin.db` and `settings.json`).
 - Close older copies before upgrading. If only `calces.db` exists, CalcWin
   takes a SQLite snapshot into `calcwin.db` and keeps the original. If both
   exist, it uses `calcwin.db` without merging or replacing either database.
-- Script edits prompt for Save, Discard or Cancel before replacing the draft or
-  closing the app. Graph edits are saved before switching workspaces or leaving
-  Graph. If a save fails, the draft stays available for another attempt.
+
+## What's new in v1.0.3
+
+- Graph analysis now uses nearby samples to identify tangent roots. This fixes
+  a false root at zero for curves such as `x² + 0.000001` on `[-10, 10]`.
+- Choose Save, Discard or Cancel before replacing an edited script or closing
+  the app, even after switching modes.
+- Pending graph edits are saved before switching workspaces or leaving Graph.
+  A failed save keeps the draft available for another attempt.
+- Startup skips duplicate reads of history and user functions. Unit and
+  constant data load on first use.
 
 ## Quickstart from source
 
@@ -134,6 +142,10 @@ History, settings, and graph workspaces stay on the local machine. Script files
 are opened and saved by the user and are not uploaded or automatically logged.
 
 ## Verification
+
+The [Windows workflow](https://github.com/abdallahao/CalcWin/actions/workflows/windows.yml)
+runs the tests, builds the application and checks the packaged executable on
+pushes and pull requests.
 
 Run `.\gradlew.bat test` for the JUnit suite and
 `.\gradlew.bat headlessCheck` for a headless runtime smoke test covering engine

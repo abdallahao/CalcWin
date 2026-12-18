@@ -9,7 +9,7 @@ plugins {
 }
 
 group = "calcwin"
-version = "1.0.2"
+version = "1.0.3"
 
 kotlin {
     jvmToolchain(21)
@@ -72,7 +72,7 @@ compose.desktop {
         nativeDistributions {
             targetFormats(TargetFormat.Msi, TargetFormat.Exe)
             packageName = "CalcWin"
-            packageVersion = "1.0.2"
+            packageVersion = project.version.toString()
             description = "Clean desktop scientific calculator"
             vendor = "CalcWin"
             modules(
